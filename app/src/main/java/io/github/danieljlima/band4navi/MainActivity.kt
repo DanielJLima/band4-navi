@@ -14,6 +14,7 @@ import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import io.github.danieljlima.band4navi.core.Alert
 import io.github.danieljlima.band4navi.core.BandFormatter
 import io.github.danieljlima.band4navi.core.Direction
 import io.github.danieljlima.band4navi.core.NavHint
@@ -45,6 +46,10 @@ class MainActivity : Activity() {
         button(R.id.button_test_now).setOnClickListener { sendTest() }
         button(R.id.button_test_delayed).setOnClickListener { sendDelayedTest() }
 
+        switch(R.id.switch_refresh).apply {
+            isChecked = settings.refresh
+            setOnCheckedChangeListener { _, checked -> settings.refresh = checked }
+        }
         switch(R.id.switch_umlauts).apply {
             isChecked = settings.replaceUmlauts
             setOnCheckedChangeListener { _, checked -> settings.replaceUmlauts = checked }
@@ -86,8 +91,8 @@ class MainActivity : Activity() {
             toast(R.string.notifications_blocked)
             return
         }
-        val hint = NavHint(Direction.LEFT, 200, "Müllerstraße")
-        notifier.send(BandFormatter.format(hint, getString(R.string.app_name), settings.replaceUmlauts))
+        val alert = Alert.Turn(NavHint(Direction.LEFT, 200, "Müllerstraße"))
+        notifier.send(BandFormatter.format(alert, settings.replaceUmlauts))
     }
 
     /** Gibt Zeit, das Handy zu sperren. Gadgetbridge leitet sonst je nach Einstellung nichts weiter. */
@@ -164,7 +169,6 @@ class MainActivity : Activity() {
         val PROFILE_BUTTONS = mapOf(
             Profile.WALK to R.id.profile_walk,
             Profile.BIKE to R.id.profile_bike,
-            Profile.CAR to R.id.profile_car,
         )
     }
 }

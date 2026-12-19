@@ -14,8 +14,10 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.util.Log
-import io.github.danieljlima.band4navi.core.AlertPlanner
+import io.github.danieljlima.band4navi.core.Alert
 import io.github.danieljlima.band4navi.core.BandFormatter
+import io.github.danieljlima.band4navi.core.NavState
+import io.github.danieljlima.band4navi.core.NavTracker
 
 /**
  * Laeuft vom Start bis zum Beenden durch den Nutzer und schickt die Hinweise von CoMaps weiter.
@@ -30,7 +32,7 @@ class NavService : Service() {
     private lateinit var notifier: BandNotifier
 
     // Wird nur im Hintergrund-Thread benutzt.
-    private val planner = AlertPlanner()
+    private val tracker = NavTracker()
     private var comaps: String? = null
 
     private val stopWhenIdle = Runnable { stopSelf() }
@@ -61,7 +63,6 @@ class NavService : Service() {
         NavStatus.running = false
         contentResolver.unregisterContentObserver(observer)
         thread.quit()
-        notifier.clear()
         super.onDestroy()
     }
 
@@ -75,7 +76,8 @@ class NavService : Service() {
             return
         }
         comaps = name
-        planner.reset()
+        tracker.reset()
+        stopAfter(IDLE_TIMEOUT_MS)
         contentResolver.unregisterContentObserver(observer)
         try {
             contentResolver.registerContentObserver(CoMaps.liveUri(name), true, observer)
@@ -89,21 +91,38 @@ class NavService : Service() {
     }
 
     private fun update() {
-        // Vergessenes Beenden soll nicht ueber Nacht den Akku belasten.
-        handler.removeCallbacks(stopWhenIdle)
-        handler.postDelayed(stopWhenIdle, IDLE_TIMEOUT_MS)
-
-        when (val result = CoMaps.read(this, comaps ?: return)) {
-            is CoMaps.Result.Hint -> {
-                val hint = result.hint
-                NavStatus.lastReceived = "${hint.direction.label}, ${hint.distanceMeters ?: "?"} m, ${hint.street ?: "-"}"
-                if (planner.shouldAlert(hint, settings.profile)) {
-                    notifier.send(BandFormatter.format(hint, getString(R.string.app_name), settings.replaceUmlauts))
-                }
-            }
-            CoMaps.Result.Idle -> NavStatus.lastReceived = getString(R.string.comaps_idle)
-            CoMaps.Result.Unavailable -> NavStatus.lastReceived = getString(R.string.comaps_unavailable)
+        val state = CoMaps.read(this, comaps ?: return)
+        NavStatus.lastReceived = describe(state)
+        if (state == null) {
+            stopAfter(IDLE_TIMEOUT_MS)
+            return
         }
+
+        val alert = tracker.update(state, settings.profile, settings.refresh)
+        if (alert != null) notifier.send(BandFormatter.format(alert, settings.replaceUmlauts))
+
+        // Nach der Ankunft bleibt kurz Zeit fuer eine neue Route, dann endet der Dienst von selbst.
+        when {
+            alert == Alert.Arrived -> stopAfter(ARRIVED_TIMEOUT_MS)
+            state != NavState.Idle -> stopAfter(IDLE_TIMEOUT_MS)
+        }
+    }
+
+    /** Vergessenes Beenden soll nicht ueber Nacht den Akku belasten. */
+    private fun stopAfter(delayMs: Long) {
+        handler.removeCallbacks(stopWhenIdle)
+        handler.postDelayed(stopWhenIdle, delayMs)
+    }
+
+    private fun describe(state: NavState?): String = when (state) {
+        null -> getString(R.string.comaps_unavailable)
+        is NavState.OnRoute -> with(state) {
+            "${hint.direction.label}, ${hint.distanceMeters ?: "?"} m, ${hint.street ?: "-"}\nBis zum Ziel: ${remainingMeters ?: "?"} m"
+        }
+        is NavState.OffRoute -> getString(if (state.rerouting) R.string.comaps_rerouting else R.string.comaps_off_route)
+        NavState.Arrived -> getString(R.string.comaps_arrived)
+        NavState.Preparing -> getString(R.string.comaps_preparing)
+        NavState.Idle -> getString(R.string.comaps_idle)
     }
 
     /** Dauerhafte Anzeige auf dem Handy. Gadgetbridge leitet solche Meldungen nicht ans Band weiter. */
@@ -138,6 +157,7 @@ class NavService : Service() {
         private const val CHANNEL_ID = "running"
         private const val NOTIFICATION_ID = 2
         private const val IDLE_TIMEOUT_MS = 30 * 60 * 1000L
+        private const val ARRIVED_TIMEOUT_MS = 5 * 60 * 1000L
 
         fun start(context: Context) {
             context.startForegroundService(Intent(context, NavService::class.java))

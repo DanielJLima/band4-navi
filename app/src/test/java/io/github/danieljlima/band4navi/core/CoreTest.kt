@@ -1,7 +1,6 @@
 package io.github.danieljlima.band4navi.core
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,102 +27,185 @@ class DistanceParserTest {
     }
 }
 
+private fun raw(
+    state: String = "OnRoute",
+    car: String = "NO_TURN",
+    walk: String = "NO_TURN",
+    turn: Int = 0,
+    target: Int = 5000,
+    street: String = "",
+    exit: Int = 0,
+    revision: Int? = 1,
+) = CoMapsMapper.map(state, car, walk, "$turn\u00A0m", "$target\u00A0m", street, exit, revision)
+
+private fun hint(state: NavState) = (state as NavState.OnRoute).hint
+
 class CoMapsMapperTest {
     @Test fun carTurn() {
-        val hint = CoMapsMapper.map("TURN_LEFT", "NO_TURN", "200\u00A0m", "Müllerstraße", 0)
-        assertEquals(NavHint(Direction.LEFT, 200, "Müllerstraße"), hint)
+        assertEquals(NavHint(Direction.LEFT, 200, "Müllerstraße"), hint(raw(car = "TURN_LEFT", turn = 200, street = "Müllerstraße")))
     }
 
-    @Test fun pedestrianTurnIsUsedWhenCarFieldIsEmpty() {
-        val hint = CoMapsMapper.map("NO_TURN", "TURN_RIGHT", "40\u00A0m", "", 0)
-        assertEquals(NavHint(Direction.RIGHT, 40), hint)
+    @Test fun pedestrianDirectionIsUsedWhenCarFieldIsEmpty() {
+        assertEquals(NavHint(Direction.RIGHT, 15), hint(raw(walk = "TURN_RIGHT", turn = 15)))
     }
 
-    @Test fun straightAndUnknownNames() {
-        assertEquals(Direction.STRAIGHT, CoMapsMapper.map(null, null, "900 m", null, null).direction)
-        assertEquals(Direction.UNKNOWN, CoMapsMapper.map("SOMETHING_NEW", "NO_TURN", "900 m", null, null).direction)
+    @Test fun missingDirectionIsUnknownOrDestination() {
+        assertEquals(Direction.UNKNOWN, hint(raw(turn = 80, target = 500)).direction)
+        assertEquals(Direction.DESTINATION, hint(raw(turn = 80, target = 80)).direction)
     }
 
     @Test fun roundaboutKeepsExit() {
-        val hint = CoMapsMapper.map("ENTER_ROUND_ABOUT", "NO_TURN", "150 m", "Ring", 2)
-        assertEquals(NavHint(Direction.ROUNDABOUT, 150, "Ring", 2), hint)
+        assertEquals(NavHint(Direction.ROUNDABOUT, 150, "Ring", 2), hint(raw(car = "ENTER_ROUND_ABOUT", turn = 150, street = "Ring", exit = 2)))
+    }
+
+    @Test fun sessionStates() {
+        assertEquals(NavState.OffRoute(false), raw("OffRoute"))
+        assertEquals(NavState.OffRoute(true), raw("RouteRebuilding"))
+        assertEquals(NavState.Arrived, raw("RouteFinished"))
+        assertEquals(NavState.Preparing, raw("RouteNotStarted"))
     }
 }
 
-class AlertPlannerTest {
-    private val planner = AlertPlanner()
-    private fun left(meters: Int, street: String? = "A") = planner.shouldAlert(NavHint(Direction.LEFT, meters, street), Profile.WALK)
+/** Spielt Wege so durch, wie CoMaps sie meldet, und sammelt die Texte auf dem Band. */
+class NavTrackerTest {
+    private val tracker = NavTracker()
+    private val titles = mutableListOf<String>()
 
-    @Test fun alertsOncePerThreshold() {
-        val alerts = (200 downTo 0 step 5).filter { left(it) }
-        assertEquals(listOf(80, 20), alerts)
+    private fun send(state: NavState, profile: Profile = Profile.WALK, refresh: Boolean = false) {
+        tracker.update(state, profile, refresh)?.let { titles += BandFormatter.format(it, false).title }
     }
 
-    @Test fun nearbyTurnAlertsOnlyOnce() {
-        assertTrue(left(15))
-        assertFalse(left(10))
-        assertFalse(left(3))
+    /** Zu Fuss nennt CoMaps die Richtung erst unter 20 m. */
+    private fun walk(from: Int, to: Int, direction: String, street: String, after: Int, revision: Int? = 1, refresh: Boolean = false) {
+        for (turn in from downTo to) {
+            val walk = if (turn < 20) direction else "NO_TURN"
+            send(raw(walk = walk, turn = turn, target = turn + after, street = street, revision = revision), refresh = refresh)
+        }
     }
 
-    @Test fun gpsJitterDoesNotRepeat() {
-        assertTrue(left(80))
-        assertFalse(left(86))
-        assertFalse(left(79))
+    @Test fun wholeWalk() {
+        walk(200, 0, "TURN_LEFT", "A", after = 400)
+        walk(250, 0, "TURN_RIGHT", "B", after = 150)
+        walk(150, 15, "REACHED_YOUR_DESTINATION", "", after = 0)
+        send(NavState.Idle)
+        send(NavState.Idle)
+        assertEquals(
+            listOf("ABBIEGEN 80m", "LINKS 20m", "ABBIEGEN 80m", "RECHTS 20m", "ZIEL 80m", "ZIEL ERREICHT"),
+            titles,
+        )
+    }
+
+    @Test fun rerouting() {
+        walk(200, 120, "TURN_LEFT", "A", after = 400)
+        repeat(3) { send(raw("RouteRebuilding")) }
+        send(raw("RouteNotStarted", revision = 2))
+        walk(150, 10, "TURN_RIGHT", "B", after = 300, revision = 2)
+        assertEquals(listOf("FALSCHER WEG", "NEUE ROUTE", "ABBIEGEN 80m", "RECHTS 20m"), titles)
+    }
+
+    @Test fun quickReroutingIsSeenByRevision() {
+        walk(200, 120, "TURN_LEFT", "A", after = 400)
+        walk(150, 100, "TURN_LEFT", "A", after = 400, revision = 2)
+        assertEquals(listOf("NEUE ROUTE"), titles)
+    }
+
+    @Test fun returningWithoutRerouting() {
+        walk(200, 120, "TURN_LEFT", "A", after = 400)
+        repeat(3) { send(raw("OffRoute")) }
+        walk(119, 100, "TURN_LEFT", "A", after = 400)
+        assertEquals(listOf("FALSCHER WEG", "ROUTE OK"), titles)
+    }
+
+    @Test fun olderCoMapsWithoutRevision() {
+        walk(200, 120, "TURN_LEFT", "A", after = 400, revision = null)
+        send(raw("RouteRebuilding", revision = null))
+        walk(150, 100, "TURN_LEFT", "A", after = 400, revision = null)
+        assertEquals(listOf("FALSCHER WEG", "NEUE ROUTE"), titles)
+    }
+
+    @Test fun cancellingFarAwayIsNoArrival() {
+        walk(200, 120, "TURN_LEFT", "A", after = 400)
+        send(NavState.Idle)
+        assertEquals(emptyList<String>(), titles)
+    }
+
+    @Test fun arrivalIsReportedOnce() {
+        walk(60, 30, "REACHED_YOUR_DESTINATION", "", after = 0)
+        send(NavState.Arrived)
+        send(NavState.Idle)
+        assertEquals(listOf("ZIEL 60m", "ZIEL ERREICHT"), titles)
+    }
+
+    @Test fun closeTurnSkipsTheVagueHint() {
+        walk(35, 0, "TURN_LEFT", "A", after = 400)
+        assertEquals(listOf("LINKS 20m"), titles)
     }
 
     @Test fun secondTurnWithoutStreetNameAlertsAgain() {
-        assertTrue(left(10, null))
-        assertFalse(left(2, null))
-        assertTrue(left(60, null))
-        assertTrue(left(20, null))
+        walk(30, 2, "TURN_LEFT", "", after = 400)
+        walk(50, 2, "TURN_LEFT", "", after = 300)
+        assertEquals(listOf("LINKS 20m", "ABBIEGEN 50m", "LINKS 20m"), titles)
     }
 
-    @Test fun newStreetStartsNewManeuver() {
-        assertTrue(left(18, "A"))
-        assertTrue(left(18, "B"))
+    @Test fun gpsJitterDoesNotRepeat() {
+        for (turn in listOf(82, 80, 86, 79, 84, 60, 25, 19, 22, 18, 21, 17, 12)) {
+            send(raw(walk = if (turn < 20) "TURN_LEFT" else "NO_TURN", turn = turn, street = "A"))
+        }
+        assertEquals(listOf("ABBIEGEN 80m", "LINKS 20m"), titles)
+    }
+
+    @Test fun bikeKnowsDirectionEarly() {
+        for (turn in 600 downTo 0 step 5) send(raw(car = "TURN_LEFT", turn = turn, target = turn + 900, street = "A"), Profile.BIKE)
+        assertEquals(listOf("LINKS 200m", "LINKS 50m"), titles)
     }
 
     @Test fun straightIsSilent() {
-        assertFalse(planner.shouldAlert(NavHint(Direction.STRAIGHT, 5), Profile.CAR))
+        for (turn in 300 downTo 0 step 5) send(raw(car = "GO_STRAIGHT", turn = turn, street = "A"), Profile.BIKE)
+        assertEquals(emptyList<String>(), titles)
     }
 
-    @Test fun missingDistanceAlertsOnce() {
-        val hint = NavHint(Direction.RIGHT, null, "A")
-        assertTrue(planner.shouldAlert(hint, Profile.WALK))
-        assertFalse(planner.shouldAlert(hint, Profile.WALK))
-    }
-
-    @Test fun resetAllowsSameHintAgain() {
-        assertTrue(left(50))
-        planner.reset()
-        assertTrue(left(50))
+    @Test fun refreshWhileWalking() {
+        walk(400, 0, "TURN_LEFT", "A", after = 400, refresh = true)
+        assertEquals(listOf("NOCH 300m", "NOCH 200m", "NOCH 100m", "ABBIEGEN 80m", "LINKS 20m"), titles)
     }
 }
 
 class BandFormatterTest {
-    private fun format(hint: NavHint, umlauts: Boolean = false) = BandFormatter.format(hint, "CoMaps", umlauts)
+    private fun turn(hint: NavHint, umlauts: Boolean = false) = BandFormatter.format(Alert.Turn(hint), umlauts)
 
-    @Test fun typicalTurn() {
-        assertEquals(BandMessage("LINKS 200 m", "Müllerstraße"), format(NavHint(Direction.LEFT, 203, "Müllerstraße")))
+    @Test fun typicalTurnFitsTheFirstLine() {
+        val message = turn(NavHint(Direction.LEFT, 203, "Müllerstraße"))
+        assertEquals(BandMessage("LINKS 200m", "Müllerstraße"), message)
+        assertTrue(message.title.length <= 10)
     }
 
     @Test fun replacesUmlauts() {
-        assertEquals("Muellerstrasse", format(NavHint(Direction.LEFT, 200, "Müllerstraße"), umlauts = true).body)
+        assertEquals("Muellerstrasse", turn(NavHint(Direction.LEFT, 200, "Müllerstraße"), umlauts = true).body)
     }
 
     @Test fun roundabout() {
-        assertEquals(BandMessage("KREISEL 150 m", "2. Ausfahrt, Ring"), format(NavHint(Direction.ROUNDABOUT, 150, "Ring", 2)))
+        assertEquals(BandMessage("KREISEL 150m", "2. Ausfahrt, Ring"), turn(NavHint(Direction.ROUNDABOUT, 150, "Ring", 2)))
+    }
+
+    @Test fun progress() {
+        val message = BandFormatter.format(Alert.Progress(NavHint(Direction.RIGHT, 1200, "Ring")), false)
+        assertEquals(BandMessage("NOCH 1,2km", "dann RECHTS, Ring"), message)
+    }
+
+    @Test fun offRoute() {
+        assertEquals(BandMessage("FALSCHER WEG", "Neue Route kommt"), BandFormatter.format(Alert.OffRoute(true), false))
+        assertEquals(BandMessage("FALSCHER WEG", "Bitte umkehren"), BandFormatter.format(Alert.OffRoute(false), false))
     }
 
     @Test fun distances() {
         assertEquals("jetzt", BandFormatter.distance(4))
-        assertEquals("990 m", BandFormatter.distance(994))
-        assertEquals("1,0 km", BandFormatter.distance(995))
-        assertEquals("1,2 km", BandFormatter.distance(1234))
+        assertEquals("990m", BandFormatter.distance(994))
+        assertEquals("1,0km", BandFormatter.distance(995))
+        assertEquals("12km", BandFormatter.distance(12000))
     }
 
-    @Test fun missingParts() {
-        assertEquals(BandMessage("RECHTS", "CoMaps"), format(NavHint(Direction.RIGHT, null)))
-        assertEquals(40, format(NavHint(Direction.LEFT, 50, "x".repeat(90))).body.length)
+    @Test fun longStreetsAreShortened() {
+        assertEquals(40, turn(NavHint(Direction.LEFT, 50, "x".repeat(90))).body.length)
+        assertEquals("Richtung folgt", turn(NavHint(Direction.UNKNOWN, 80)).body)
     }
 }

@@ -6,11 +6,11 @@ Die Android-App holt sich die Abbiegehinweise von [CoMaps](https://www.comaps.ap
 
 ```
 CoMaps  →  Band 4 Navi  →  Gadgetbridge  →  Huawei Band 4
-                                            LINKS 200 m
+                                            LINKS 200m
                                             Müllerstraße
 ```
 
-**Stand:** Frühe Version, noch nicht mit einem echten Band getestet.
+**Stand:** Frühe Version. Benachrichtigungen und Abbiegehinweise sind mit einem Band 4 (ADS-B29) und Android 12 zu Fuß getestet.
 
 ## Warum nur CoMaps?
 
@@ -32,13 +32,30 @@ CoMaps stellt Richtung, Entfernung und Straße über eine eigene Schnittstelle b
 
 ## Testen
 
-Tippe auf **In 8 Sekunden senden** und sperre das Handy. Auf dem Band sollten „LINKS 200 m“ und „Müllerstraße“ erscheinen. Fehlen die Umlaute, schalte **Umlaute ersetzen** ein.
+Tippe auf **In 8 Sekunden senden** und sperre das Handy. Auf dem Band sollten „LINKS 200m“ und „Müllerstraße“ erscheinen. Fehlen die Umlaute, schalte **Umlaute ersetzen** ein.
 
 ## Navigieren
 
 1. Tippe auf **Start und CoMaps öffnen**.
 2. Starte deine Route in CoMaps.
-3. Am Ziel tippst du in der Benachrichtigung auf **Beenden**. Kommt 30 Minuten lang nichts von CoMaps, beendet sich die App selbst.
+3. Am Ziel beendet sich die App nach 5 Minuten selbst. Vorher geht es über **Beenden** in der Benachrichtigung. Kommt 30 Minuten lang nichts von CoMaps, endet sie ebenfalls.
+
+Schalte in CoMaps unter *Einstellungen → Navigation* die **Automatische Routenneuberechnung** ein. Sonst bekommst du nach dem Verlaufen keine neue Route.
+
+### Was auf dem Band erscheint
+
+| Meldung | Bedeutung |
+|---|---|
+| `ABBIEGEN 80m` | Zu Fuß nennt CoMaps die Richtung erst 20 m vorher |
+| `LINKS 20m` | Jetzt gleich abbiegen |
+| `LINKS 200m`, `LINKS 50m` | Mit dem Rad ist die Richtung früher bekannt |
+| `FALSCHER WEG` | Du hast die Route verlassen |
+| `NEUE ROUTE` | CoMaps hat neu berechnet |
+| `ROUTE OK` | Du bist zurück auf der alten Route |
+| `ZIEL 80m`, `ZIEL ERREICHT` | Ankunft |
+| `NOCH 300m` | Nur mit **Unterwegs auffrischen** |
+
+Das Band zeigt beim Armheben immer das Zifferblatt. Die letzten Hinweise stehen dort in der Nachrichtenliste.
 
 Kommt nichts auf dem Band an, zeigt der Abschnitt **Zur Fehlersuche**, was die App zuletzt gelesen und gesendet hat.
 
@@ -78,7 +95,7 @@ GitHub signiert jeden Bau mit einem neuen Debug-Schlüssel. Android lehnt ein Up
 | `NavService.kt` | läuft während der Navigation und reagiert auf Änderungen |
 | `CoMaps.kt` | fragt die CoMaps-Schnittstelle ab |
 | `core/CoMapsMapper.kt` | übersetzt die Werte in einen Hinweis |
-| `core/AlertPlanner.kt` | entscheidet, wann das Band vibriert |
+| `core/NavTracker.kt` | entscheidet, wann das Band vibriert |
 | `core/BandFormatter.kt` | kürzt den Text für das Display |
 | `BandNotifier.kt` | sendet die Benachrichtigung |
 

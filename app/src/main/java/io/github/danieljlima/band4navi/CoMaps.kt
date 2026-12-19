@@ -6,20 +6,10 @@ import android.database.Cursor
 import android.net.Uri
 import android.util.Log
 import io.github.danieljlima.band4navi.core.CoMapsMapper
-import io.github.danieljlima.band4navi.core.NavHint
+import io.github.danieljlima.band4navi.core.NavState
 
 /** Zugriff auf die Navigations-Schnittstelle von CoMaps. */
 object CoMaps {
-
-    sealed interface Result {
-        data class Hint(val hint: NavHint) : Result
-
-        /** CoMaps navigiert gerade nicht, etwa weil die Route neu berechnet wird. */
-        data object Idle : Result
-
-        /** Keine Freigabe oder CoMaps-Version ohne Schnittstelle. */
-        data object Unavailable : Result
-    }
 
     private const val TAG = "CoMaps"
 
@@ -27,7 +17,8 @@ object CoMaps {
     private val PACKAGES = listOf("app.comaps.fdroid", "app.comaps.google", "app.comaps", "app.comaps.huawei")
 
     private val COLUMNS = arrayOf(
-        "session_state", "car_direction", "pedestrian_direction", "dist_to_turn", "next_street", "exit_num",
+        "session_state", "car_direction", "pedestrian_direction", "dist_to_turn", "dist_to_target",
+        "next_street", "exit_num", "route_revision",
     )
 
     fun installedPackage(context: Context): String? = PACKAGES.firstOrNull { name ->
@@ -47,26 +38,26 @@ object CoMaps {
     /** CoMaps meldet Aenderungen an dieser Adresse bei jeder neuen Position. */
     fun liveUri(packageName: String): Uri = Uri.parse("content://$packageName.provider.navigation/live")
 
-    fun read(context: Context, packageName: String): Result = try {
-        context.contentResolver.query(liveUri(packageName), COLUMNS, null, null, null)?.use(::toResult)
-            ?: Result.Unavailable
+    /** Gibt null zurueck, wenn die Freigabe fehlt oder CoMaps die Schnittstelle nicht hat. */
+    fun read(context: Context, packageName: String): NavState? = try {
+        context.contentResolver.query(liveUri(packageName), COLUMNS, null, null, null)?.use(::toState)
     } catch (e: RuntimeException) {
         // Fehler der anderen App duerfen den Dienst nicht beenden.
         Log.w(TAG, "CoMaps-Abfrage fehlgeschlagen", e)
-        Result.Unavailable
+        null
     }
 
-    private fun toResult(cursor: Cursor): Result {
-        if (!cursor.moveToFirst()) return Result.Idle
-        if (cursor.text("session_state") != "OnRoute") return Result.Idle
-        return Result.Hint(
-            CoMapsMapper.map(
-                carDirection = cursor.text("car_direction"),
-                pedestrianDirection = cursor.text("pedestrian_direction"),
-                distanceToTurn = cursor.text("dist_to_turn"),
-                nextStreet = cursor.text("next_street"),
-                exitNumber = cursor.text("exit_num")?.toIntOrNull(),
-            ),
+    private fun toState(cursor: Cursor): NavState {
+        if (!cursor.moveToFirst()) return NavState.Idle
+        return CoMapsMapper.map(
+            sessionState = cursor.text("session_state"),
+            carDirection = cursor.text("car_direction"),
+            pedestrianDirection = cursor.text("pedestrian_direction"),
+            distanceToTurn = cursor.text("dist_to_turn"),
+            distanceToTarget = cursor.text("dist_to_target"),
+            nextStreet = cursor.text("next_street"),
+            exitNumber = cursor.text("exit_num")?.toIntOrNull(),
+            routeRevision = cursor.text("route_revision")?.toIntOrNull(),
         )
     }
 

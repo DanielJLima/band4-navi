@@ -13,6 +13,10 @@
     <string name="running_title">Hinweise fürs Band sind an</string>
     <string name="running_text">Wartet auf Abbiegehinweise von CoMaps</string>
     <string name="comaps_idle">CoMaps navigiert gerade nicht.</string>
+    <string name="comaps_rerouting">Route verlassen, CoMaps berechnet neu.</string>
+    <string name="comaps_off_route">Route verlassen. Die automatische Neuberechnung ist in CoMaps ausgeschaltet.</string>
+    <string name="comaps_arrived">Ziel erreicht.</string>
+    <string name="comaps_preparing">Route ist noch nicht gestartet.</string>
     <string name="comaps_unavailable">CoMaps gibt keine Navigationsdaten heraus. Prüfe die Freigabe und ob CoMaps aktuell ist.</string>
 
     <string name="section_setup">Einrichtung</string>
@@ -29,18 +33,18 @@
     <string name="comaps_denied">Nicht freigegeben. Du kannst es in den Android-Einstellungen unter Berechtigungen nachholen.</string>
 
     <string name="section_test">Test</string>
-    <string name="test_hint">Auf dem Band sollte „LINKS 200 m“ und „Müllerstraße“ erscheinen.</string>
+    <string name="test_hint">Auf dem Band sollte „LINKS 200m“ und „Müllerstraße“ erscheinen.</string>
     <string name="test_now">Sofort senden</string>
     <string name="test_delayed">In 8 Sekunden senden</string>
     <string name="test_lock_now">Sperre jetzt das Handy. Die Nachricht kommt in 8 Sekunden.</string>
     <string name="notifications_blocked">Schalte zuerst die Benachrichtigungen dieser App ein.</string>
 
     <string name="section_settings">Einstellungen</string>
+    <string name="refresh">Unterwegs auffrischen: zu Fuß alle 100 m, mit dem Rad alle 500 m. Das Band vibriert jedes Mal.</string>
     <string name="umlauts">Umlaute ersetzen (ü wird ue)</string>
     <string name="profile">Unterwegs</string>
     <string name="profile_walk">Zu Fuß: bei 80 m und 20 m</string>
-    <string name="profile_bike">Fahrrad: bei 200 m und 50 m</string>
-    <string name="profile_car">Auto: bei 500 m und 150 m</string>
+    <string name="profile_bike">Fahrrad / E-Bike: bei 200 m und 50 m</string>
 
     <string name="section_log">Zur Fehlersuche</string>
     <string name="last_received">Zuletzt gelesen</string>

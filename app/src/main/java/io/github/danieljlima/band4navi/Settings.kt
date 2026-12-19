@@ -11,6 +11,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("replace_umlauts", false)
         set(value) = prefs.edit().putBoolean("replace_umlauts", value).apply()
 
+    /** Auch zwischen den Abbiegungen regelmaessig die Entfernung schicken. */
+    var refresh: Boolean
+        get() = prefs.getBoolean("refresh", false)
+        set(value) = prefs.edit().putBoolean("refresh", value).apply()
+
     var profile: Profile
         get() = Profile.entries.firstOrNull { it.name == prefs.getString("profile", null) } ?: Profile.WALK
         set(value) = prefs.edit().putString("profile", value.name).apply()

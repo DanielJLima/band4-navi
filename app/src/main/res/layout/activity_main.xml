@@ -99,6 +99,13 @@
             android:text="@string/section_settings" />
 
         <Switch
+            android:id="@+id/switch_refresh"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/refresh" />
+
+        <Switch
             android:id="@+id/switch_umlauts"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -129,13 +136,6 @@
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
                 android:text="@string/profile_bike" />
-
-            <RadioButton
-                android:id="@+id/profile_car"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/profile_car" />
 
         </RadioGroup>
 

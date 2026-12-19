@@ -17,14 +17,40 @@ enum class Direction(val label: String) {
     /** Es geht einfach weiter, dafuer soll das Band nicht vibrieren. */
     STRAIGHT("GERADEAUS"),
 
-    /** CoMaps meldet eine Richtung, die diese Version noch nicht kennt. */
+    /** CoMaps nennt die Richtung noch nicht. Zu Fuss ist das bis 20 m vor dem Abbiegen normal. */
     UNKNOWN("ABBIEGEN"),
 }
 
-/** Ein Navigationshinweis. */
+/** Das naechste Manoever. */
 data class NavHint(
     val direction: Direction,
     val distanceMeters: Int?,
     val street: String? = null,
     val roundaboutExit: Int? = null,
 )
+
+/** Was CoMaps gerade meldet. */
+sealed interface NavState {
+    data class OnRoute(val hint: NavHint, val remainingMeters: Int?, val routeRevision: Int?) : NavState
+
+    /** Route verlassen. [rerouting] ist false, wenn die Neuberechnung in CoMaps ausgeschaltet ist. */
+    data class OffRoute(val rerouting: Boolean) : NavState
+
+    data object Arrived : NavState
+
+    /** Route wird vorbereitet, ist aber noch nicht gestartet. */
+    data object Preparing : NavState
+
+    /** Keine Navigation. */
+    data object Idle : NavState
+}
+
+/** Was das Band melden soll. */
+sealed interface Alert {
+    data class Turn(val hint: NavHint) : Alert
+    data class Progress(val hint: NavHint) : Alert
+    data class OffRoute(val rerouting: Boolean) : Alert
+    data class NewRoute(val hint: NavHint) : Alert
+    data class BackOnRoute(val hint: NavHint) : Alert
+    data object Arrived : Alert
+}

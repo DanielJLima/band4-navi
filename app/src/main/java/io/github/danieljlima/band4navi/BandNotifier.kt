@@ -51,8 +51,6 @@ class BandNotifier(private val context: Context) {
         NavStatus.lastSent = "${message.title}\n${message.body}"
     }
 
-    fun clear() = manager.cancel(NOTIFICATION_ID)
-
     private companion object {
         const val CHANNEL_ID = "turns"
         const val NOTIFICATION_ID = 1
