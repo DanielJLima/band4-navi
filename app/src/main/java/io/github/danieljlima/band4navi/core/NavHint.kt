@@ -17,11 +17,11 @@ enum class Direction(val label: String) {
     /** Es geht einfach weiter, dafuer soll das Band nicht vibrieren. */
     STRAIGHT("GERADEAUS"),
 
-    /** Die Navi-App verraet die Richtung nicht. */
+    /** CoMaps meldet eine Richtung, die diese Version noch nicht kennt. */
     UNKNOWN("ABBIEGEN"),
 }
 
-/** Ein Navigationshinweis, unabhaengig davon, aus welcher App er stammt. */
+/** Ein Navigationshinweis. */
 data class NavHint(
     val direction: Direction,
     val distanceMeters: Int?,

@@ -2,22 +2,30 @@
 <resources>
     <string name="app_name">Band 4 Navi</string>
     <string name="channel_name">Abbiegehinweise fürs Band</string>
-    <string name="intro">Schickt Abbiegehinweise von CoMaps, OsmAnd und Google Maps als kurze Benachrichtigung weiter. Gadgetbridge bringt sie aufs Band.</string>
+    <string name="intro">Schickt Abbiegehinweise von CoMaps als kurze Benachrichtigung weiter. Gadgetbridge bringt sie aufs Band.</string>
+
+    <string name="section_navigation">Navigation</string>
+    <string name="state_running">✓ Läuft. Starte jetzt deine Route in CoMaps.</string>
+    <string name="state_stopped">Nicht gestartet</string>
+    <string name="start">Start und CoMaps öffnen</string>
+    <string name="stop">Beenden</string>
+    <string name="channel_running">Läuft im Hintergrund</string>
+    <string name="running_title">Hinweise fürs Band sind an</string>
+    <string name="running_text">Wartet auf Abbiegehinweise von CoMaps</string>
+    <string name="comaps_idle">CoMaps navigiert gerade nicht.</string>
+    <string name="comaps_unavailable">CoMaps gibt keine Navigationsdaten heraus. Prüfe die Freigabe und ob CoMaps aktuell ist.</string>
 
     <string name="section_setup">Einrichtung</string>
     <string name="step_done">✓ %1$s</string>
     <string name="step_open">○ %1$s</string>
-    <string name="listener_ok">Navi-Benachrichtigungen dürfen gelesen werden</string>
-    <string name="listener_missing">Zugriff auf Benachrichtigungen fehlt</string>
-    <string name="listener_button">Zugriff erlauben</string>
     <string name="notify_ok">Hinweise dürfen gesendet werden</string>
     <string name="notify_missing">Benachrichtigungen dieser App sind aus</string>
     <string name="notify_button">Benachrichtigungen einschalten</string>
     <string name="comaps_ok">CoMaps gibt Navigationsdaten frei</string>
-    <string name="comaps_no_permission">CoMaps-Freigabe fehlt, ohne sie kennt die App keine Richtung</string>
-    <string name="comaps_not_installed">CoMaps ist nicht installiert (nur nötig, wenn du damit navigierst)</string>
+    <string name="comaps_no_permission">CoMaps-Freigabe fehlt</string>
+    <string name="comaps_not_installed">CoMaps ist nicht installiert</string>
     <string name="comaps_button">CoMaps-Daten freigeben</string>
-    <string name="comaps_missing">CoMaps ist nicht installiert.</string>
+    <string name="comaps_missing">Installiere zuerst CoMaps, zum Beispiel über F-Droid.</string>
     <string name="comaps_denied">Nicht freigegeben. Du kannst es in den Android-Einstellungen unter Berechtigungen nachholen.</string>
 
     <string name="section_test">Test</string>
@@ -28,7 +36,6 @@
     <string name="notifications_blocked">Schalte zuerst die Benachrichtigungen dieser App ein.</string>
 
     <string name="section_settings">Einstellungen</string>
-    <string name="enabled">Hinweise weiterleiten</string>
     <string name="umlauts">Umlaute ersetzen (ü wird ue)</string>
     <string name="profile">Unterwegs</string>
     <string name="profile_walk">Zu Fuß: bei 80 m und 20 m</string>

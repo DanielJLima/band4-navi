@@ -48,7 +48,7 @@ class BandNotifier(private val context: Context) {
             .setTimeoutAfter(TIMEOUT_MS)
             .build()
         manager.notify(NOTIFICATION_ID, notification)
-        Diagnostics.lastSent = "${message.title}\n${message.body}"
+        NavStatus.lastSent = "${message.title}\n${message.body}"
     }
 
     fun clear() = manager.cancel(NOTIFICATION_ID)

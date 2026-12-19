@@ -39,49 +39,14 @@ class CoMapsMapperTest {
         assertEquals(NavHint(Direction.RIGHT, 40), hint)
     }
 
+    @Test fun straightAndUnknownNames() {
+        assertEquals(Direction.STRAIGHT, CoMapsMapper.map(null, null, "900 m", null, null).direction)
+        assertEquals(Direction.UNKNOWN, CoMapsMapper.map("SOMETHING_NEW", "NO_TURN", "900 m", null, null).direction)
+    }
+
     @Test fun roundaboutKeepsExit() {
         val hint = CoMapsMapper.map("ENTER_ROUND_ABOUT", "NO_TURN", "150 m", "Ring", 2)
         assertEquals(NavHint(Direction.ROUNDABOUT, 150, "Ring", 2), hint)
-    }
-}
-
-class TextHintParserTest {
-    @Test fun osmAndGerman() {
-        val hint = TextHintParser.parse("200 m • links abbiegen, dann", "links abbiegen auf Müllerstraße 350 m\n4,2 km • 12 min • 14:05")
-        assertEquals(NavHint(Direction.LEFT, 200, "Müllerstraße"), hint)
-    }
-
-    @Test fun osmAndVariants() {
-        assertEquals(Direction.SLIGHT_RIGHT, TextHintParser.parse("90 m • halb rechts abbiegen, dann", null)?.direction)
-        assertEquals(Direction.SHARP_LEFT, TextHintParser.parse("90 m • scharf links abbiegen, dann", null)?.direction)
-        assertEquals(Direction.KEEP_RIGHT, TextHintParser.parse("90 m • rechts halten, dann", null)?.direction)
-        assertEquals(Direction.U_TURN, TextHintParser.parse("90 m • Wenden", null)?.direction)
-        assertEquals(Direction.STRAIGHT, TextHintParser.parse("900 m • Geradeaus", null)?.direction)
-    }
-
-    @Test fun osmAndRoundabout() {
-        val hint = TextHintParser.parse("300 m • Nehmen Sie die 3 Ausfahrt", null)
-        assertEquals(Direction.ROUNDABOUT, hint?.direction)
-        assertEquals(3, hint?.roundaboutExit)
-        assertEquals(2, TextHintParser.parse("300 m • Take 2 exit and go", null)?.roundaboutExit)
-    }
-
-    @Test fun english() {
-        val hint = TextHintParser.parse("500 ft", "Turn right onto Main St")
-        assertEquals(NavHint(Direction.RIGHT, 152, "Main St"), hint)
-    }
-
-    @Test fun unknownDirectionStillGivesDistance() {
-        assertEquals(Direction.UNKNOWN, TextHintParser.parse("200 m", "Müllerstraße")?.direction)
-    }
-
-    @Test fun streetNamesAreNotDirections() {
-        assertEquals(Direction.UNKNOWN, TextHintParser.parse("200 m", "Linksstraße")?.direction)
-        assertEquals(Direction.UNKNOWN, TextHintParser.parse("200 m", "Wendenstraße")?.direction)
-    }
-
-    @Test fun calculatingIsNoHint() {
-        assertNull(TextHintParser.parse("Navigation", "Route wird berechnet..."))
     }
 }
 

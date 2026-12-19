@@ -8,7 +8,7 @@ enum class Profile(val thresholds: List<Int>) {
 }
 
 /**
- * Navi-Apps melden sich etwa jede Sekunde. Der Planer laesst davon nur die Hinweise
+ * CoMaps meldet sich etwa jede Sekunde. Der Planer laesst davon nur die Hinweise
  * durch, bei denen eine Schwelle zum ersten Mal unterschritten wird.
  */
 class AlertPlanner {

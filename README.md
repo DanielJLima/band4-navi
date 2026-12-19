@@ -2,35 +2,27 @@
 
 Use the Huawei Band 4 as a simple navigation display. (Anleitung auf Deutsch.)
 
-Die Android-App liest die Abbiegehinweise deiner Navi-App, kürzt sie und schickt sie als normale Benachrichtigung weiter. [Gadgetbridge](https://gadgetbridge.org) überträgt sie auf das Band. Huawei Health wird nicht gebraucht.
+Die Android-App holt sich die Abbiegehinweise von [CoMaps](https://www.comaps.app), kürzt sie und schickt sie als normale Benachrichtigung weiter. [Gadgetbridge](https://gadgetbridge.org) überträgt sie auf das Band. Huawei Health wird nicht gebraucht.
 
 ```
-Navi-App  →  Band 4 Navi  →  Gadgetbridge  →  Huawei Band 4
-                                              LINKS 200 m
-                                              Müllerstraße
+CoMaps  →  Band 4 Navi  →  Gadgetbridge  →  Huawei Band 4
+                                            LINKS 200 m
+                                            Müllerstraße
 ```
 
-**Stand:** Erste Version, noch nicht mit einem echten Band getestet.
+**Stand:** Frühe Version, noch nicht mit einem echten Band getestet.
 
-## Unterstützte Navi-Apps
+## Warum nur CoMaps?
 
-| App | Woher die Hinweise kommen | Richtung |
-|---|---|---|
-| CoMaps | eigene Schnittstelle der App, nach Freigabe | ja |
-| OsmAnd | Text der Benachrichtigung | ja (deutsch, englisch) |
-| Google Maps | Text der Benachrichtigung | nur, wenn sie im Text steht, sonst „ABBIEGEN“ |
-
-CoMaps ist am zuverlässigsten, weil nichts aus Texten erraten werden muss.
+CoMaps stellt Richtung, Entfernung und Straße über eine eigene Schnittstelle bereit. Bei Google Maps und OsmAnd müsste die App Benachrichtigungen mitlesen. Google Play Protect blockiert in vielen Ländern die Installation heruntergeladener Apps mit diesem Recht.
 
 ## Installieren
 
 1. Installiere Gadgetbridge und koppel das Band.
-2. Installiere CoMaps, **bevor** du diese App installierst. Sonst kann Android die Freigabe eventuell nicht zuordnen.
+2. Installiere CoMaps, **bevor** du diese App installierst. Sonst kann Android die Freigabe eventuell nicht zuordnen. Lade in CoMaps die Karte deiner Region.
 3. Öffne auf GitHub **Actions**, dann den neuesten grünen Lauf, und lade unter **Artifacts** `band4-navi-apk` herunter. Dafür musst du bei GitHub angemeldet sein.
 4. Entpacke die ZIP-Datei und installiere `band4-navi.apk`.
 5. Öffne die App und arbeite die Punkte unter **Einrichtung** ab.
-
-Ab Android 13 sperrt Android den Zugriff auf Benachrichtigungen bei selbst installierten Apps zunächst. Öffne dann *App-Info → ⋮ → Eingeschränkte Einstellungen zulassen*.
 
 ### Einstellungen in Gadgetbridge
 
@@ -42,14 +34,20 @@ Ab Android 13 sperrt Android den Zugriff auf Benachrichtigungen bei selbst insta
 
 Tippe auf **In 8 Sekunden senden** und sperre das Handy. Auf dem Band sollten „LINKS 200 m“ und „Müllerstraße“ erscheinen. Fehlen die Umlaute, schalte **Umlaute ersetzen** ein.
 
-Kommt beim Navigieren nichts an, zeigt der Abschnitt **Zur Fehlersuche**, was die App zuletzt gelesen und gesendet hat.
+## Navigieren
+
+1. Tippe auf **Start und CoMaps öffnen**.
+2. Starte deine Route in CoMaps.
+3. Am Ziel tippst du in der Benachrichtigung auf **Beenden**. Kommt 30 Minuten lang nichts von CoMaps, beendet sich die App selbst.
+
+Kommt nichts auf dem Band an, zeigt der Abschnitt **Zur Fehlersuche**, was die App zuletzt gelesen und gesendet hat.
 
 Schau beim Fahren nicht auf das Band, wenn es die Verkehrslage nicht zulässt.
 
 ## Datenschutz
 
-- Die App hat **keine Internet-Berechtigung**. Jeder Bau prüft das.
-- Android gibt den Zugriff auf Benachrichtigungen nur für alle Apps zusammen. Der Code verwirft alles außer CoMaps, OsmAnd und Google Maps, ohne den Inhalt anzusehen (`NavListenerService.kt`).
+- Die App hat **keine Internet-Berechtigung** und **keinen Zugriff auf Benachrichtigungen**. Jeder Bau prüft das.
+- Sie liest nur die Navigationsdaten von CoMaps, und nur nach deiner Freigabe.
 - Gelesene Hinweise liegen nur im Arbeitsspeicher.
 
 ## Selbst bauen
@@ -77,13 +75,13 @@ GitHub signiert jeden Bau mit einem neuen Debug-Schlüssel. Android lehnt ein Up
 
 | Datei | Aufgabe |
 |---|---|
-| `NavListenerService.kt` | empfängt die Benachrichtigungen der Navi-Apps |
-| `CoMapsReader.kt` | fragt die CoMaps-Schnittstelle ab |
-| `core/HintParsers.kt` | erkennt Richtung, Entfernung und Straße |
+| `NavService.kt` | läuft während der Navigation und reagiert auf Änderungen |
+| `CoMaps.kt` | fragt die CoMaps-Schnittstelle ab |
+| `core/CoMapsMapper.kt` | übersetzt die Werte in einen Hinweis |
 | `core/AlertPlanner.kt` | entscheidet, wann das Band vibriert |
 | `core/BandFormatter.kt` | kürzt den Text für das Display |
 | `BandNotifier.kt` | sendet die Benachrichtigung |
 
 ## Lizenz
 
-[Apache License 2.0](LICENSE). Das Projekt gehört nicht zu Huawei, Google, CoMaps, OsmAnd oder Gadgetbridge und enthält keinen Code daraus.
+[Apache License 2.0](LICENSE). Das Projekt gehört nicht zu Huawei, CoMaps oder Gadgetbridge und enthält keinen Code daraus.

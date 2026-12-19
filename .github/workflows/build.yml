@@ -39,15 +39,18 @@ jobs:
           SIGNING_KEY_ALIAS: band4navi
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
-      - name: Pruefen, dass die App keinen Internetzugriff hat
+      - name: Pruefen, dass keine heiklen Rechte enthalten sind
+        # INTERNET wegen des Datenschutzes, die uebrigen blockiert Play Protect beim Installieren.
         run: |
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          permissions=$("$aapt2" dump permissions app/build/outputs/apk/debug/app-debug.apk)
-          echo "$permissions"
-          if echo "$permissions" | grep -q 'android.permission.INTERNET'; then
-            echo "::error::Die APK verlangt Internetzugriff."
-            exit 1
-          fi
+          manifest=$("$aapt2" dump xmltree --file AndroidManifest.xml app/build/outputs/apk/debug/app-debug.apk)
+          echo "$manifest" | grep -oE '"[a-zA-Z.]*permission[a-zA-Z_.]*"' | sort -u
+          for name in INTERNET BIND_NOTIFICATION_LISTENER_SERVICE BIND_ACCESSIBILITY_SERVICE READ_SMS RECEIVE_SMS; do
+            if echo "$manifest" | grep -q "android.permission.${name}\""; then
+              echo "::error::Die APK enthaelt $name."
+              exit 1
+            fi
+          done
 
       - name: APK umbenennen
         run: mv app/build/outputs/apk/debug/app-debug.apk band4-navi.apk

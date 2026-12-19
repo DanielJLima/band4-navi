@@ -12,7 +12,7 @@ object DistanceParser {
     private val THOUSANDS = Regex("\\d{1,3}(?:[.,]\\d{3})+")
 
     fun parse(text: String?): Int? {
-        val match = find(text) ?: return null
+        val match = text?.let { PATTERN.find(normalize(it)) } ?: return null
         val unit = match.groupValues[2].lowercase()
         val number = toNumber(match.groupValues[1], unit) ?: return null
         val meters = when (unit) {
@@ -25,12 +25,7 @@ object DistanceParser {
         return meters.roundToInt()
     }
 
-    /** Entfernt alle Entfernungsangaben aus einem Text. */
-    fun strip(text: String): String = normalize(text).replace(PATTERN, " ")
-
-    private fun find(text: String?): MatchResult? = text?.let { PATTERN.find(normalize(it)) }
-
-    /** Navi-Apps setzen gern geschuetzte Leerzeichen zwischen Zahl und Einheit. */
+    /** CoMaps setzt ein geschuetztes Leerzeichen zwischen Zahl und Einheit. */
     private fun normalize(text: String): String =
         text.replace('\u00A0', ' ').replace('\u202F', ' ').replace('\u2009', ' ')
 

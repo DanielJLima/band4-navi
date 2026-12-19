@@ -21,18 +21,6 @@
             android:text="@string/section_setup" />
 
         <TextView
-            android:id="@+id/status_listener"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" />
-
-        <Button
-            android:id="@+id/button_listener"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/listener_button" />
-
-        <TextView
             android:id="@+id/status_notify"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -84,14 +72,31 @@
             style="@style/Section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/section_settings" />
+            android:text="@string/section_navigation" />
 
-        <Switch
-            android:id="@+id/switch_enabled"
+        <TextView
+            android:id="@+id/status_running"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <Button
+            android:id="@+id/button_start"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/enabled" />
+            android:layout_marginTop="8dp"
+            android:text="@string/start" />
+
+        <Button
+            android:id="@+id/button_stop"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/stop" />
+
+        <TextView
+            style="@style/Section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/section_settings" />
 
         <Switch
             android:id="@+id/switch_umlauts"

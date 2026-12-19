@@ -2,8 +2,6 @@ package io.github.danieljlima.band4navi
 
 import android.Manifest
 import android.app.Activity
-import android.app.NotificationManager
-import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -40,18 +38,13 @@ class MainActivity : Activity() {
         settings = Settings(this)
         notifier = BandNotifier(this)
 
-        button(R.id.button_listener).setOnClickListener {
-            startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        }
+        button(R.id.button_start).setOnClickListener { startNavigation() }
+        button(R.id.button_stop).setOnClickListener { NavService.stop(this) }
         button(R.id.button_notify).setOnClickListener { requestNotifications() }
         button(R.id.button_comaps).setOnClickListener { requestCoMaps() }
         button(R.id.button_test_now).setOnClickListener { sendTest() }
         button(R.id.button_test_delayed).setOnClickListener { sendDelayedTest() }
 
-        switch(R.id.switch_enabled).apply {
-            isChecked = settings.enabled
-            setOnCheckedChangeListener { _, checked -> settings.enabled = checked }
-        }
         switch(R.id.switch_umlauts).apply {
             isChecked = settings.replaceUmlauts
             setOnCheckedChangeListener { _, checked -> settings.replaceUmlauts = checked }
@@ -73,6 +66,19 @@ class MainActivity : Activity() {
         // Nur die Anzeige stoppen. Ein wartender Test soll auch bei gesperrtem Handy ankommen.
         handler.removeCallbacks(refresh)
         super.onPause()
+    }
+
+    private fun startNavigation() {
+        val comaps = CoMaps.installedPackage(this)
+        when {
+            comaps == null -> toast(R.string.comaps_missing)
+            !CoMaps.hasPermission(this, comaps) -> requestCoMaps()
+            !notifier.canNotify() -> toast(R.string.notifications_blocked)
+            else -> {
+                NavService.start(this)
+                packageManager.getLaunchIntentForPackage(comaps)?.let(::startActivity)
+            }
+        }
     }
 
     private fun sendTest() {
@@ -110,24 +116,21 @@ class MainActivity : Activity() {
     }
 
     private fun requestCoMaps() {
-        val comaps = NavApp.COMAPS.installedPackage(this)
-        if (comaps == null) toast(R.string.comaps_missing) else requestPermissions(arrayOf(CoMapsReader.permission(comaps)), 2)
+        val comaps = CoMaps.installedPackage(this)
+        if (comaps == null) toast(R.string.comaps_missing) else requestPermissions(arrayOf(CoMaps.permission(comaps)), 2)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        val comaps = NavApp.COMAPS.installedPackage(this)
-        if (requestCode == 2 && comaps != null && !CoMapsReader.hasPermission(this, comaps)) toast(R.string.comaps_denied)
+        val comaps = CoMaps.installedPackage(this)
+        if (requestCode == 2 && comaps != null && !CoMaps.hasPermission(this, comaps)) toast(R.string.comaps_denied)
         updateStatus()
     }
 
     private fun updateStatus() {
-        val listener = getSystemService(NotificationManager::class.java)
-            .isNotificationListenerAccessGranted(ComponentName(this, NavListenerService::class.java))
-        val comaps = NavApp.COMAPS.installedPackage(this)
-        val comapsReady = comaps != null && CoMapsReader.hasPermission(this, comaps)
+        val comaps = CoMaps.installedPackage(this)
+        val comapsReady = comaps != null && CoMaps.hasPermission(this, comaps)
 
-        showStep(R.id.status_listener, R.id.button_listener, listener, R.string.listener_ok, R.string.listener_missing)
         showStep(R.id.status_notify, R.id.button_notify, notifier.canNotify(), R.string.notify_ok, R.string.notify_missing)
         showStep(
             R.id.status_comaps, R.id.button_comaps, comapsReady, R.string.comaps_ok,
@@ -135,9 +138,13 @@ class MainActivity : Activity() {
         )
         if (comaps == null) findViewById<View>(R.id.button_comaps).visibility = View.GONE
 
+        val running = NavStatus.running
+        text(R.id.status_running).setText(if (running) R.string.state_running else R.string.state_stopped)
+        findViewById<View>(R.id.button_stop).visibility = if (running) View.VISIBLE else View.GONE
+
         val none = getString(R.string.nothing_yet)
-        text(R.id.last_received).text = Diagnostics.lastReceived ?: none
-        text(R.id.last_sent).text = Diagnostics.lastSent ?: none
+        text(R.id.last_received).text = NavStatus.lastReceived ?: none
+        text(R.id.last_sent).text = NavStatus.lastSent ?: none
     }
 
     private fun showStep(status: Int, button: Int, done: Boolean, doneText: Int, openText: Int) {
