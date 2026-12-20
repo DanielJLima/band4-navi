@@ -10,7 +10,7 @@ CoMaps  →  Band 4 Navi  →  Gadgetbridge  →  Huawei Band 4
                                             Müllerstraße
 ```
 
-**Stand:** Version 1.0. Frühe Version. Benachrichtigungen und Abbiegehinweise sind mit einem Band 4 (ADS-B29) und Android 12 zu Fuß getestet.
+**Stand:** Version 1.0. Getestet mit einem Band 4 (ADS-B29) und Android 12, zu Fuß und mit der Testfahrt.
 
 ## Warum nur CoMaps?
 
