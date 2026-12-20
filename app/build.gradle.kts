@@ -21,7 +21,19 @@ fun findKeyAlias(path: String, password: String): String {
 val buildNumber: String? = System.getenv("GITHUB_RUN_NUMBER")
 // Wird derselbe Bau wiederholt, kommt der Versuch dazu: build6, build6.2, build6.3.
 val buildAttempt: String = System.getenv("GITHUB_RUN_ATTEMPT")?.takeIf { it != "1" }?.let { ".$it" }.orEmpty()
-val appVersion = "0.5.0-" + (buildNumber?.let { "build$it$buildAttempt" } ?: "lokal")
+
+// Die naechste Version, die veroeffentlicht werden soll. Ein Release-Tag muss dazu passen.
+val releaseVersion = "1.0.0"
+
+// Bei einem Tag wie v1.0.0 ist es eine veroeffentlichte Version, sonst ein Testbau.
+val releaseTag: String? = System.getenv("GITHUB_REF_NAME")?.takeIf { System.getenv("GITHUB_REF_TYPE") == "tag" }
+val appVersion = when {
+    releaseTag != null -> {
+        check(releaseTag == "v$releaseVersion") { "Tag $releaseTag passt nicht zu releaseVersion $releaseVersion" }
+        releaseVersion
+    }
+    else -> "$releaseVersion-" + (buildNumber?.let { "build$it$buildAttempt" } ?: "lokal")
+}
 
 base {
     archivesName.set("band4-navi-$appVersion")

@@ -10,7 +10,7 @@ CoMaps  →  Band 4 Navi  →  Gadgetbridge  →  Huawei Band 4
                                             Müllerstraße
 ```
 
-**Stand:** Frühe Version. Benachrichtigungen und Abbiegehinweise sind mit einem Band 4 (ADS-B29) und Android 12 zu Fuß getestet.
+**Stand:** Version 1.0. Frühe Version. Benachrichtigungen und Abbiegehinweise sind mit einem Band 4 (ADS-B29) und Android 12 zu Fuß getestet.
 
 ## Warum nur CoMaps?
 
@@ -20,8 +20,8 @@ CoMaps stellt Richtung, Entfernung und Straße über eine eigene Schnittstelle b
 
 1. Installiere Gadgetbridge und koppel das Band.
 2. Installiere CoMaps, **bevor** du diese App installierst. Sonst kann Android die Freigabe eventuell nicht zuordnen. Lade in CoMaps die Karte deiner Region.
-3. Öffne auf GitHub **Actions**, dann den neuesten grünen Lauf, und lade unter **Artifacts** die Datei `band4-navi-<Version>` herunter, zum Beispiel `band4-navi-0.3.1-build4`. Dafür musst du bei GitHub angemeldet sein.
-4. Entpacke die ZIP-Datei und installiere die APK darin. Sie heißt genauso. Dieselbe Versionsnummer steht ganz oben in der App.
+3. Lade auf der Seite **[Neueste Version](https://github.com/DanielJLima/band4-navi/releases/latest)** unter *Assets* die Datei `band4-navi-<Version>.apk` herunter.
+4. Installiere sie. Dieselbe Versionsnummer steht ganz oben in der App.
 5. Öffne die App und arbeite die Punkte unter **Einrichtung** ab.
 
 ### Einstellungen in Gadgetbridge
@@ -127,6 +127,14 @@ Ob der eigene Schlüssel benutzt wurde, steht in der Zusammenfassung jedes Baus 
 | `core/Simulation.kt` | erfundene Strecke für die Testfahrt |
 | `core/BandFormatter.kt` | kürzt den Text für das Display |
 | `BandNotifier.kt` | sendet die Benachrichtigung |
+
+## Neue Version veröffentlichen
+
+1. In `app/build.gradle.kts` steht unter `releaseVersion` die nächste Version, etwa `1.1.0`.
+2. In `CHANGELOG.md` einen Abschnitt `## 1.1.0` mit den Änderungen ergänzen.
+3. Auf GitHub unter *Releases → Draft a new release* den Tag `v1.1.0` auf `main` anlegen, oder lokal `git tag v1.1.0 && git push origin v1.1.0`.
+
+GitHub baut die APK dann mit dem eigenen Schlüssel und legt sie auf der Release-Seite ab. Ohne Tag entstehen Testbauten wie `1.1.0-build12`. Sie liegen nur unter *Actions*.
 
 ## Lizenz
 

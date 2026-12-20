@@ -2,6 +2,8 @@ name: APK bauen
 
 on:
   push:
+    branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -41,6 +43,9 @@ jobs:
             echo "kind=eigener Schluessel" >> "$GITHUB_OUTPUT"
           elif [ -n "$KEYSTORE_BASE64" ] || [ -n "$PASSWORD" ]; then
             echo "::error::Es fehlt eines der Secrets SIGNING_KEYSTORE_BASE64 und SIGNING_KEYSTORE_PASSWORD."
+            exit 1
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "::error::Veroeffentlichte Versionen brauchen den eigenen Schluessel."
             exit 1
           else
             # Wegwerfschluessel, so aufgebaut wie ein Export aus Windows.
@@ -105,3 +110,33 @@ jobs:
           name: ${{ steps.apk.outputs.name }}
           path: ${{ steps.apk.outputs.name }}.apk
           if-no-files-found: error
+
+  # Nur fuer Tags wie v1.0.0: legt eine Seite unter Releases an, mit der APK zum Herunterladen.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: apk
+          merge-multiple: true
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          # Der Abschnitt der Version aus CHANGELOG.md wird zur Beschreibung.
+          awk -v v="$version" '$0 ~ "^## " { show = ($2 == v) ; next } show' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::In CHANGELOG.md fehlt der Abschnitt ## $version"
+            exit 1
+          fi
+          gh release create "$TAG" apk/band4-navi-"$version".apk --title "Band 4 Navi $version" --notes-file notes.md
