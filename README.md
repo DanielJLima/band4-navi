@@ -20,8 +20,8 @@ CoMaps stellt Richtung, Entfernung und Straße über eine eigene Schnittstelle b
 
 1. Installiere Gadgetbridge und koppel das Band.
 2. Installiere CoMaps, **bevor** du diese App installierst. Sonst kann Android die Freigabe eventuell nicht zuordnen. Lade in CoMaps die Karte deiner Region.
-3. Öffne auf GitHub **Actions**, dann den neuesten grünen Lauf, und lade unter **Artifacts** `band4-navi-apk` herunter. Dafür musst du bei GitHub angemeldet sein.
-4. Entpacke die ZIP-Datei und installiere `band4-navi.apk`.
+3. Öffne auf GitHub **Actions**, dann den neuesten grünen Lauf, und lade unter **Artifacts** die Datei `band4-navi-<Version>` herunter, zum Beispiel `band4-navi-0.3.1-build4`. Dafür musst du bei GitHub angemeldet sein.
+4. Entpacke die ZIP-Datei und installiere die APK darin. Sie heißt genauso. Dieselbe Versionsnummer steht ganz oben in der App.
 5. Öffne die App und arbeite die Punkte unter **Einrichtung** ab.
 
 ### Einstellungen in Gadgetbridge

@@ -7,6 +7,15 @@ plugins {
 // mit einem Debug-Schluessel, der auf jedem Rechner anders ist.
 val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
 
+// Dieselbe Nummer steht in der App, in den Android-Einstellungen und im Dateinamen der APK.
+// Die Baunummer zaehlt GitHub bei jedem Bau hoch, so ist jeder Download eindeutig.
+val buildNumber: String? = System.getenv("GITHUB_RUN_NUMBER")
+val appVersion = "0.3.1-" + (buildNumber?.let { "build$it" } ?: "lokal")
+
+base {
+    archivesName.set("band4-navi-$appVersion")
+}
+
 android {
     namespace = "io.github.danieljlima.band4navi"
     compileSdk = 34
@@ -15,8 +24,8 @@ android {
         applicationId = "io.github.danieljlima.band4navi"
         minSdk = 26
         targetSdk = 34
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.3.0"
+        versionCode = (buildNumber ?: "1").toInt()
+        versionName = appVersion
     }
 
     signingConfigs {

@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Band 4 Navi</string>
     <string name="channel_name">Abbiegehinweise fürs Band</string>
+    <string name="version">Version %1$s</string>
     <string name="intro">Schickt Abbiegehinweise von CoMaps als kurze Benachrichtigung weiter. Gadgetbridge bringt sie aufs Band.</string>
 
     <string name="section_navigation">Navigation</string>

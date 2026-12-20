@@ -39,11 +39,30 @@ jobs:
           SIGNING_KEY_ALIAS: band4navi
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
+      - name: APK nach der Version benennen
+        id: apk
+        run: |
+          built=$(ls app/build/outputs/apk/debug/band4-navi-*-debug.apk)
+          name=$(basename "$built" -debug.apk)
+          mv "$built" "$name.apk"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          version=$("$aapt2" dump badging "$name.apk" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")
+          echo "Datei: $name.apk, Version in der App: $version"
+          if [ "$name" != "band4-navi-$version" ]; then
+            echo "::error::Dateiname und Version in der App stimmen nicht ueberein."
+            exit 1
+          fi
+          echo "### $name.apk" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Pruefen, dass keine heiklen Rechte enthalten sind
         # INTERNET wegen des Datenschutzes, die uebrigen blockiert Play Protect beim Installieren.
+        env:
+          APK: ${{ steps.apk.outputs.name }}.apk
         run: |
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          manifest=$("$aapt2" dump xmltree --file AndroidManifest.xml app/build/outputs/apk/debug/app-debug.apk)
+          manifest=$("$aapt2" dump xmltree --file AndroidManifest.xml "$APK")
           echo "$manifest" | grep -oE '"[a-zA-Z.]*permission[a-zA-Z_.]*"' | sort -u
           for name in INTERNET BIND_NOTIFICATION_LISTENER_SERVICE BIND_ACCESSIBILITY_SERVICE READ_SMS RECEIVE_SMS; do
             if echo "$manifest" | grep -q "android.permission.${name}\""; then
@@ -52,11 +71,8 @@ jobs:
             fi
           done
 
-      - name: APK umbenennen
-        run: mv app/build/outputs/apk/debug/app-debug.apk band4-navi.apk
-
       - uses: actions/upload-artifact@v6
         with:
-          name: band4-navi-apk
-          path: band4-navi.apk
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ steps.apk.outputs.name }}.apk
           if-no-files-found: error

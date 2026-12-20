@@ -38,6 +38,7 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
         settings = Settings(this)
         notifier = BandNotifier(this)
+        text(R.id.version).text = getString(R.string.version, packageManager.getPackageInfo(packageName, 0).versionName)
 
         button(R.id.button_start).setOnClickListener { startNavigation() }
         button(R.id.button_stop).setOnClickListener { NavService.stop(this) }
