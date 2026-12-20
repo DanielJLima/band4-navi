@@ -21,7 +21,7 @@ fun findKeyAlias(path: String, password: String): String {
 val buildNumber: String? = System.getenv("GITHUB_RUN_NUMBER")
 // Wird derselbe Bau wiederholt, kommt der Versuch dazu: build6, build6.2, build6.3.
 val buildAttempt: String = System.getenv("GITHUB_RUN_ATTEMPT")?.takeIf { it != "1" }?.let { ".$it" }.orEmpty()
-val appVersion = "0.4.1-" + (buildNumber?.let { "build$it$buildAttempt" } ?: "lokal")
+val appVersion = "0.5.0-" + (buildNumber?.let { "build$it$buildAttempt" } ?: "lokal")
 
 base {
     archivesName.set("band4-navi-$appVersion")

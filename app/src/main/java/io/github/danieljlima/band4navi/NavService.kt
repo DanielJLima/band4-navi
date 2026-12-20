@@ -17,6 +17,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import io.github.danieljlima.band4navi.core.Alert
+import io.github.danieljlima.band4navi.core.AlertQueue
 import io.github.danieljlima.band4navi.core.BandFormatter
 import io.github.danieljlima.band4navi.core.BandMessage
 import io.github.danieljlima.band4navi.core.NavState
@@ -38,6 +39,7 @@ class NavService : Service() {
 
     // Wird nur im Hintergrund-Thread benutzt.
     private val tracker = NavTracker()
+    private val queue = AlertQueue()
     private var comaps: String? = null
 
     /** Nummeriert die Meldungen der Testfahrt, sonst null. */
@@ -94,6 +96,8 @@ class NavService : Service() {
         }
         comaps = name
         tracker.reset()
+        queue.reset()
+        handler.removeCallbacksAndMessages(QUEUE)
         stopAfter(IDLE_TIMEOUT_MS)
         contentResolver.unregisterContentObserver(observer)
         try {
@@ -113,12 +117,14 @@ class NavService : Service() {
         comaps = null
         handler.removeCallbacks(stopWhenIdle)
         handler.removeCallbacksAndMessages(SIMULATION)
+        handler.removeCallbacksAndMessages(QUEUE)
         tracker.reset()
+        queue.reset()
 
         val steps = Simulation.steps(settings.profile, settings.refresh)
         numbering = Numbering(total = Simulation.alertCount(settings.profile, settings.refresh))
         // Beim echten Navigieren haelt CoMaps das gesperrte Handy wach, hier muss es die App tun.
-        wakeLock.acquire(steps.sumOf { it.durationMs } + 10_000)
+        wakeLock.acquire(steps.sumOf { it.durationMs } + AlertQueue.MIN_GAP_MS + 10_000)
         var time = SystemClock.uptimeMillis()
         for (step in steps) {
             handler.postAtTime({
@@ -127,7 +133,8 @@ class NavService : Service() {
             }, SIMULATION, time)
             time += step.durationMs
         }
-        handler.postAtTime({ stopSelf() }, SIMULATION, time)
+        // Etwas Luft, damit die letzte Meldung noch rausgeht.
+        handler.postAtTime({ stopSelf() }, SIMULATION, time + AlertQueue.MIN_GAP_MS + 1000)
     }
 
     private fun update() {
@@ -150,10 +157,17 @@ class NavService : Service() {
     private fun handle(state: NavState): Alert? {
         val alert = tracker.update(state, settings.profile, settings.refresh)
         if (alert != null) {
-            val message = BandFormatter.format(alert, settings.replaceUmlauts)
-            notifier.send(numbering?.next(message) ?: message)
+            val due = queue.offer(alert, SystemClock.uptimeMillis())
+            handler.removeCallbacksAndMessages(QUEUE)
+            handler.postAtTime(::flush, QUEUE, due)
         }
         return alert
+    }
+
+    private fun flush() {
+        val alert = queue.poll(SystemClock.uptimeMillis()) ?: return
+        val message = BandFormatter.format(alert, settings.replaceUmlauts)
+        notifier.send(numbering?.next(message) ?: message)
     }
 
     /** Vergessenes Beenden soll nicht ueber Nacht den Akku belasten. */
@@ -212,6 +226,9 @@ class NavService : Service() {
 
         /** Kennzeichnet die geplanten Schritte der Simulation, um sie gesammelt zu entfernen. */
         private val SIMULATION = Any()
+
+        /** Kennzeichnet das geplante Senden der naechsten Meldung. */
+        private val QUEUE = Any()
 
         private const val CHANNEL_ID = "running"
         private const val NOTIFICATION_ID = 2

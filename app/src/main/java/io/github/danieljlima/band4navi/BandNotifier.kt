@@ -47,13 +47,20 @@ class BandNotifier(private val context: Context) {
             .setAutoCancel(true)
             .setTimeoutAfter(TIMEOUT_MS)
             .build()
-        manager.notify(NOTIFICATION_ID, notification)
+        // Jede Meldung bekommt einen eigenen Platz. Eine geaenderte Benachrichtigung zeigt das
+        // Band nicht immer neu an.
+        manager.notify(FIRST_ID + nextSlot++ % SLOTS, notification)
         NavStatus.addSent("${message.title} · ${message.body}")
     }
 
     private companion object {
         const val CHANNEL_ID = "turns"
-        const val NOTIFICATION_ID = 1
+        const val FIRST_ID = 100
+
+        /** Aeltere Meldungen verschwinden ohnehin nach [TIMEOUT_MS]. */
+        const val SLOTS = 20
+
+        private var nextSlot = 0
         const val TIMEOUT_MS = 2 * 60 * 1000L
     }
 }

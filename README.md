@@ -61,6 +61,8 @@ Schalte in CoMaps unter *Einstellungen → Navigation* die **Automatische Routen
 | `ZIEL 80m`, `ZIEL ERREICHT` | Ankunft |
 | `NOCH 300m` | Nur mit **Unterwegs auffrischen** |
 
+Zwischen zwei Meldungen liegen mindestens 5 Sekunden, damit das Band jede anzeigen kann. „FALSCHER WEG“ wartet 5 Sekunden: Hat CoMaps bis dahin neu berechnet, kommt nur „NEUE ROUTE“.
+
 Das Band zeigt beim Armheben immer das Zifferblatt. Die letzten Hinweise stehen dort in der Nachrichtenliste.
 
 Kommt nichts auf dem Band an, zeigt der Abschnitt **Zur Fehlersuche**, was die App zuletzt gelesen und wann sie was gesendet hat. Jede Zeile ist eine Nachricht ans Band.
@@ -121,6 +123,7 @@ Ob der eigene Schlüssel benutzt wurde, steht in der Zusammenfassung jedes Baus 
 | `CoMaps.kt` | fragt die CoMaps-Schnittstelle ab |
 | `core/CoMapsMapper.kt` | übersetzt die Werte in einen Hinweis |
 | `core/NavTracker.kt` | entscheidet, wann das Band vibriert |
+| `core/AlertQueue.kt` | sorgt für Abstand zwischen den Meldungen |
 | `core/Simulation.kt` | erfundene Strecke für die Testfahrt |
 | `core/BandFormatter.kt` | kürzt den Text für das Display |
 | `BandNotifier.kt` | sendet die Benachrichtigung |

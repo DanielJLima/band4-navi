@@ -166,17 +166,13 @@ class NavTrackerTest {
 
     @Test fun refreshWhileWalking() {
         walk(400, 0, "TURN_LEFT", "A", after = 400, refresh = true)
-        assertEquals(listOf("NOCH 300m", "NOCH 200m", "NOCH 100m", "ABBIEGEN 80m", "LINKS 20m"), titles)
+        assertEquals(listOf("NOCH 300m", "NOCH 200m", "ABBIEGEN 80m", "LINKS 20m"), titles)
     }
 }
 
 class SimulationTest {
-    private fun titles(profile: Profile, refresh: Boolean = false): List<String> {
-        val tracker = NavTracker()
-        return Simulation.steps(profile, refresh)
-            .mapNotNull { tracker.update(it.state, profile, refresh) }
-            .map { BandFormatter.format(it, false).title }
-    }
+    private fun titles(profile: Profile, refresh: Boolean = false) =
+        Simulation.run(profile, refresh).map { BandFormatter.format(it.alert, false).title }
 
     @Test fun walk() {
         val expected = listOf(
@@ -184,7 +180,7 @@ class SimulationTest {
             "ABBIEGEN 80m", "RECHTS 20m", "ZIEL 80m", "ZIEL ERREICHT",
         )
         assertEquals(expected, titles(Profile.WALK))
-        assertEquals(listOf("NOCH 200m", "NOCH 100m") + expected, titles(Profile.WALK, refresh = true))
+        assertEquals(listOf("NOCH 200m") + expected, titles(Profile.WALK, refresh = true))
     }
 
     @Test fun bike() {
@@ -201,19 +197,57 @@ class SimulationTest {
         assertEquals(9, Simulation.alertCount(Profile.BIKE, true))
     }
 
-    @Test fun messagesStayReadable() {
-        for (profile in Profile.entries) {
-            val tracker = NavTracker()
-            var time = 0L
-            val times = mutableListOf<Long>()
-            for (step in Simulation.steps(profile, false)) {
-                if (tracker.update(step.state, profile, false) != null) times += time
-                time += step.durationMs
-            }
-            val gaps = times.zipWithNext { a, b -> b - a }
-            assertTrue("$profile: $gaps", gaps.min() >= 4000)
-            assertTrue("$profile dauert $time ms", time < 75_000)
+    @Test fun messagesHaveTimeToShow() {
+        for (profile in Profile.entries) for (refresh in listOf(false, true)) {
+            val sent = Simulation.run(profile, refresh)
+            val gaps = sent.zipWithNext { a, b -> b.timeMs - a.timeMs }
+            val total = Simulation.steps(profile, refresh).sumOf { it.durationMs }
+            assertTrue("$profile $refresh: $gaps", gaps.min() >= 10_000)
+            // Mit Auffrischen braucht es eine laengere Anfahrt, sonst gaebe es nichts aufzufrischen.
+            assertTrue("$profile $refresh dauert $total ms", total < if (refresh) 240_000 else 180_000)
         }
+    }
+}
+
+class AlertQueueTest {
+    private val queue = AlertQueue(minGapMs = 5000, offRouteDelayMs = 5000)
+    private val turn = Alert.Turn(NavHint(Direction.LEFT, 20, "A"))
+    private val newRoute = Alert.NewRoute(NavHint(Direction.RIGHT, 80))
+
+    @Test fun firstAlertGoesOutAtOnce() {
+        assertEquals(1000, queue.offer(turn, 1000))
+        assertEquals(turn, queue.poll(1000))
+        assertNull(queue.poll(1000))
+    }
+
+    @Test fun keepsDistance() {
+        queue.offer(turn, 0)
+        queue.poll(0)
+        assertEquals(5000, queue.offer(newRoute, 1000))
+        assertNull(queue.poll(4999))
+        assertEquals(newRoute, queue.poll(5000))
+    }
+
+    @Test fun quickReroutingSendsOnlyTheNewRoute() {
+        queue.offer(Alert.OffRoute(true), 0)
+        assertNull(queue.poll(3000))
+        queue.offer(newRoute, 3000)
+        assertEquals(newRoute, queue.poll(3000))
+        assertNull(queue.poll(10_000))
+    }
+
+    @Test fun slowReroutingSendsBoth() {
+        queue.offer(Alert.OffRoute(true), 0)
+        assertEquals(Alert.OffRoute(true), queue.poll(5000))
+        assertEquals(10_000, queue.offer(newRoute, 8000))
+    }
+
+    @Test fun progressNeverReplacesATurn() {
+        queue.offer(turn, 0)
+        queue.poll(0)
+        queue.offer(turn, 1000)
+        queue.offer(Alert.Progress(NavHint(Direction.LEFT, 300)), 2000)
+        assertEquals(turn, queue.poll(5000))
     }
 }
 

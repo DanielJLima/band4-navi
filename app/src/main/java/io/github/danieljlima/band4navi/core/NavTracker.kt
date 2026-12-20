@@ -135,7 +135,7 @@ class NavTracker {
     private fun isRefreshDue(hint: NavHint, profile: Profile): Boolean {
         val distance = hint.distanceMeters ?: return false
         // Kurz vor dem Abbiegen uebernehmen die normalen Hinweise.
-        if (distance <= profile.early) return false
+        if (distance < profile.early + profile.refreshStep / 4) return false
         // Ueber 10 km rundet CoMaps auf ganze Kilometer, dann ist das Manoever oft genauer.
         val byTarget = difference(remainingAtAlert, remaining)
         val byTurn = difference(turnAtAlert, distance)
