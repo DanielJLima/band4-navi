@@ -34,6 +34,12 @@ CoMaps stellt Richtung, Entfernung und Straße über eine eigene Schnittstelle b
 
 Tippe auf **In 8 Sekunden senden** und sperre das Handy. Auf dem Band sollten „LINKS 200m“ und „Müllerstraße“ erscheinen. Fehlen die Umlaute, schalte **Umlaute ersetzen** ein.
 
+### Testfahrt ohne Laufen
+
+**Testfahrt starten** spielt eine erfundene Strecke im Zeitraffer ab: abbiegen, verlaufen, neue Route und Ziel. Die Daten laufen durch denselben Code wie die echten Hinweise von CoMaps. Sperre nach dem Antippen das Handy, los geht es nach 8 Sekunden.
+
+Ob CoMaps selbst richtig navigiert, zeigt die Testfahrt nicht. Dafür gibt es Apps, die dem Handy einen falschen Standort vorgeben, zum Beispiel [GeoJoystick](https://f-droid.org/packages/com.k2040.geojoystick/) aus F-Droid.
+
 ## Navigieren
 
 1. Tippe auf **Start und CoMaps öffnen**.
@@ -96,6 +102,7 @@ GitHub signiert jeden Bau mit einem neuen Debug-Schlüssel. Android lehnt ein Up
 | `CoMaps.kt` | fragt die CoMaps-Schnittstelle ab |
 | `core/CoMapsMapper.kt` | übersetzt die Werte in einen Hinweis |
 | `core/NavTracker.kt` | entscheidet, wann das Band vibriert |
+| `core/Simulation.kt` | erfundene Strecke für die Testfahrt |
 | `core/BandFormatter.kt` | kürzt den Text für das Display |
 | `BandNotifier.kt` | sendet die Benachrichtigung |
 

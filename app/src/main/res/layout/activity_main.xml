@@ -78,6 +78,19 @@
             android:text="@string/test_now" />
 
         <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/simulation_hint" />
+
+        <Button
+            android:id="@+id/button_simulate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/simulation_button" />
+
+        <TextView
             style="@style/Section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

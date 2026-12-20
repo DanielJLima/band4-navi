@@ -10,7 +10,7 @@ val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_FILE")?.takeIf { it.
 // Dieselbe Nummer steht in der App, in den Android-Einstellungen und im Dateinamen der APK.
 // Die Baunummer zaehlt GitHub bei jedem Bau hoch, so ist jeder Download eindeutig.
 val buildNumber: String? = System.getenv("GITHUB_RUN_NUMBER")
-val appVersion = "0.3.1-" + (buildNumber?.let { "build$it" } ?: "lokal")
+val appVersion = "0.4.0-" + (buildNumber?.let { "build$it" } ?: "lokal")
 
 base {
     archivesName.set("band4-navi-$appVersion")

@@ -6,6 +6,7 @@ package io.github.danieljlima.band4navi
  */
 object NavStatus {
     @Volatile var running = false
+    @Volatile var simulating = false
     @Volatile var lastReceived: String? = null
     @Volatile var lastSent: String? = null
 }

@@ -7,6 +7,7 @@
 
     <string name="section_navigation">Navigation</string>
     <string name="state_running">✓ Läuft. Starte jetzt deine Route in CoMaps.</string>
+    <string name="state_simulating">✓ Testfahrt läuft. Schau aufs Band.</string>
     <string name="state_stopped">Nicht gestartet</string>
     <string name="start">Start und CoMaps öffnen</string>
     <string name="stop">Beenden</string>
@@ -34,10 +35,16 @@
     <string name="comaps_denied">Nicht freigegeben. Du kannst es in den Android-Einstellungen unter Berechtigungen nachholen.</string>
 
     <string name="section_test">Test</string>
-    <string name="test_hint">Auf dem Band sollte „LINKS 200m“ und „Müllerstraße“ erscheinen.</string>
+    <string name="test_hint">Auf dem Band sollte „LINKS 200m“ und „Müllerstraße“ erscheinen. „Sofort senden“ klappt nur, wenn Gadgetbridge auch bei eingeschaltetem Bildschirm weiterleiten darf.</string>
     <string name="test_now">Sofort senden</string>
     <string name="test_delayed">In 8 Sekunden senden</string>
     <string name="test_lock_now">Sperre jetzt das Handy. Die Nachricht kommt in 8 Sekunden.</string>
+    <string name="simulation_hint">Die Testfahrt spielt eine erfundene Strecke im Zeitraffer ab: abbiegen, verlaufen, neue Route, Ziel. Sie nutzt deine Einstellungen unten und dauert etwa eine Minute.</string>
+    <string name="simulation_button">Testfahrt starten</string>
+    <string name="simulation_lock_now">Sperre jetzt das Handy. Die Testfahrt beginnt in 8 Sekunden.</string>
+    <string name="simulation_title">Testfahrt läuft</string>
+    <string name="simulation_text">Erfundene Strecke im Zeitraffer</string>
+    <string name="simulation_prefix">Testfahrt: %1$s</string>
     <string name="notifications_blocked">Schalte zuerst die Benachrichtigungen dieser App ein.</string>
 
     <string name="section_settings">Einstellungen</string>

@@ -45,6 +45,7 @@ class MainActivity : Activity() {
         button(R.id.button_notify).setOnClickListener { requestNotifications() }
         button(R.id.button_comaps).setOnClickListener { requestCoMaps() }
         button(R.id.button_test_now).setOnClickListener { sendTest() }
+        button(R.id.button_simulate).setOnClickListener { startSimulation() }
         button(R.id.button_test_delayed).setOnClickListener { sendDelayedTest() }
 
         switch(R.id.switch_refresh).apply {
@@ -85,6 +86,15 @@ class MainActivity : Activity() {
                 packageManager.getLaunchIntentForPackage(comaps)?.let(::startActivity)
             }
         }
+    }
+
+    private fun startSimulation() {
+        if (!notifier.canNotify()) {
+            toast(R.string.notifications_blocked)
+            return
+        }
+        NavService.simulate(this)
+        toast(R.string.simulation_lock_now)
     }
 
     private fun sendTest() {
@@ -145,7 +155,14 @@ class MainActivity : Activity() {
         if (comaps == null) findViewById<View>(R.id.button_comaps).visibility = View.GONE
 
         val running = NavStatus.running
-        text(R.id.status_running).setText(if (running) R.string.state_running else R.string.state_stopped)
+        text(R.id.status_running).setText(
+            when {
+                NavStatus.simulating -> R.string.state_simulating
+                running -> R.string.state_running
+                else -> R.string.state_stopped
+            },
+        )
+        button(R.id.button_simulate).isEnabled = !running
         findViewById<View>(R.id.button_stop).visibility = if (running) View.VISIBLE else View.GONE
 
         val none = getString(R.string.nothing_yet)

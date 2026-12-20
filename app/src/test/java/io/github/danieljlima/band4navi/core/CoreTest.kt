@@ -170,6 +170,49 @@ class NavTrackerTest {
     }
 }
 
+class SimulationTest {
+    private fun titles(profile: Profile, refresh: Boolean = false): List<String> {
+        val tracker = NavTracker()
+        return Simulation.steps(profile, refresh)
+            .mapNotNull { tracker.update(it.state, profile, refresh) }
+            .map { BandFormatter.format(it, false).title }
+    }
+
+    @Test fun walk() {
+        val expected = listOf(
+            "ABBIEGEN 80m", "LINKS 20m", "FALSCHER WEG", "NEUE ROUTE",
+            "ABBIEGEN 80m", "RECHTS 20m", "ZIEL 80m", "ZIEL ERREICHT",
+        )
+        assertEquals(expected, titles(Profile.WALK))
+        assertEquals(listOf("NOCH 200m", "NOCH 100m") + expected, titles(Profile.WALK, refresh = true))
+    }
+
+    @Test fun bike() {
+        val expected = listOf(
+            "LINKS 200m", "LINKS 50m", "FALSCHER WEG", "NEUE ROUTE",
+            "RECHTS 200m", "RECHTS 50m", "ZIEL 200m", "ZIEL ERREICHT",
+        )
+        assertEquals(expected, titles(Profile.BIKE))
+        assertEquals(listOf("NOCH 400m") + expected, titles(Profile.BIKE, refresh = true))
+    }
+
+    @Test fun messagesStayReadable() {
+        for (profile in Profile.entries) {
+            val tracker = NavTracker()
+            var time = 0L
+            val times = mutableListOf<Long>()
+            for (step in Simulation.steps(profile, false)) {
+                if (tracker.update(step.state, profile, false) != null) times += time
+                time += step.durationMs
+            }
+            val gaps = times.zipWithNext { a, b -> b - a }
+            assertTrue("$profile: $gaps", gaps.min() >= 4000)
+            assertTrue("$profile dauert $time ms", time < 75_000)
+            println("$profile: $time ms, Abstaende $gaps")
+        }
+    }
+}
+
 class BandFormatterTest {
     private fun turn(hint: NavHint, umlauts: Boolean = false) = BandFormatter.format(Alert.Turn(hint), umlauts)
 
