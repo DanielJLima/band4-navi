@@ -48,7 +48,7 @@ class BandNotifier(private val context: Context) {
             .setTimeoutAfter(TIMEOUT_MS)
             .build()
         manager.notify(NOTIFICATION_ID, notification)
-        NavStatus.lastSent = "${message.title}\n${message.body}"
+        NavStatus.addSent("${message.title} · ${message.body}")
     }
 
     private companion object {

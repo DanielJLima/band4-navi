@@ -167,7 +167,7 @@ class MainActivity : Activity() {
 
         val none = getString(R.string.nothing_yet)
         text(R.id.last_received).text = NavStatus.lastReceived ?: none
-        text(R.id.last_sent).text = NavStatus.lastSent ?: none
+        text(R.id.last_sent).text = NavStatus.sentHistory() ?: none
     }
 
     private fun showStep(status: Int, button: Int, done: Boolean, doneText: Int, openText: Int) {

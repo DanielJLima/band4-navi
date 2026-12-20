@@ -15,6 +15,12 @@ object Simulation {
 
     private const val TICK_MS = 500L
 
+    /** So viele Meldungen sollten auf dem Band ankommen. */
+    fun alertCount(profile: Profile, refresh: Boolean): Int {
+        val tracker = NavTracker()
+        return steps(profile, refresh).count { tracker.update(it.state, profile, refresh) != null }
+    }
+
     fun steps(profile: Profile, refresh: Boolean): List<Step> {
         val bike = profile == Profile.BIKE
         val stride = if (bike) 10 else 5

@@ -18,6 +18,7 @@ import android.os.SystemClock
 import android.util.Log
 import io.github.danieljlima.band4navi.core.Alert
 import io.github.danieljlima.band4navi.core.BandFormatter
+import io.github.danieljlima.band4navi.core.BandMessage
 import io.github.danieljlima.band4navi.core.NavState
 import io.github.danieljlima.band4navi.core.NavTracker
 import io.github.danieljlima.band4navi.core.Simulation
@@ -38,6 +39,9 @@ class NavService : Service() {
     // Wird nur im Hintergrund-Thread benutzt.
     private val tracker = NavTracker()
     private var comaps: String? = null
+
+    /** Nummeriert die Meldungen der Testfahrt, sonst null. */
+    private var numbering: Numbering? = null
 
     private val stopWhenIdle = Runnable { stopSelf() }
 
@@ -80,6 +84,7 @@ class NavService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun connect() {
+        numbering = null
         handler.removeCallbacksAndMessages(SIMULATION)
         val name = CoMaps.installedPackage(this)
         if (name == null) {
@@ -111,6 +116,7 @@ class NavService : Service() {
         tracker.reset()
 
         val steps = Simulation.steps(settings.profile, settings.refresh)
+        numbering = Numbering(total = Simulation.alertCount(settings.profile, settings.refresh))
         // Beim echten Navigieren haelt CoMaps das gesperrte Handy wach, hier muss es die App tun.
         wakeLock.acquire(steps.sumOf { it.durationMs } + 10_000)
         var time = SystemClock.uptimeMillis()
@@ -143,7 +149,10 @@ class NavService : Service() {
 
     private fun handle(state: NavState): Alert? {
         val alert = tracker.update(state, settings.profile, settings.refresh)
-        if (alert != null) notifier.send(BandFormatter.format(alert, settings.replaceUmlauts))
+        if (alert != null) {
+            val message = BandFormatter.format(alert, settings.replaceUmlauts)
+            notifier.send(numbering?.next(message) ?: message)
+        }
         return alert
     }
 
@@ -188,6 +197,12 @@ class NavService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+    }
+
+    private class Numbering(private val total: Int) {
+        private var count = 0
+
+        fun next(message: BandMessage): BandMessage = message.copy(body = "${++count}/$total ${message.body}")
     }
 
     companion object {

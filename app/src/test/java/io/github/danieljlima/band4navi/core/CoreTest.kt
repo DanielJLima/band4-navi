@@ -196,6 +196,11 @@ class SimulationTest {
         assertEquals(listOf("NOCH 400m") + expected, titles(Profile.BIKE, refresh = true))
     }
 
+    @Test fun alertCountMatches() {
+        assertEquals(8, Simulation.alertCount(Profile.WALK, false))
+        assertEquals(9, Simulation.alertCount(Profile.BIKE, true))
+    }
+
     @Test fun messagesStayReadable() {
         for (profile in Profile.entries) {
             val tracker = NavTracker()
@@ -208,7 +213,6 @@ class SimulationTest {
             val gaps = times.zipWithNext { a, b -> b - a }
             assertTrue("$profile: $gaps", gaps.min() >= 4000)
             assertTrue("$profile dauert $time ms", time < 75_000)
-            println("$profile: $time ms, Abstaende $gaps")
         }
     }
 }

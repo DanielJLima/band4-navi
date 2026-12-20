@@ -1,3 +1,5 @@
+import java.security.KeyStore
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -7,10 +9,19 @@ plugins {
 // mit einem Debug-Schluessel, der auf jedem Rechner anders ist.
 val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
 
+// Windows vergibt den Namen des Schluessels selbst, deshalb wird er hier nachgeschlagen.
+fun findKeyAlias(path: String, password: String): String {
+    val store = KeyStore.getInstance("PKCS12")
+    File(path).inputStream().use { store.load(it, password.toCharArray()) }
+    return store.aliases().toList().first { store.isKeyEntry(it) }
+}
+
 // Dieselbe Nummer steht in der App, in den Android-Einstellungen und im Dateinamen der APK.
 // Die Baunummer zaehlt GitHub bei jedem Bau hoch, so ist jeder Download eindeutig.
 val buildNumber: String? = System.getenv("GITHUB_RUN_NUMBER")
-val appVersion = "0.4.0-" + (buildNumber?.let { "build$it" } ?: "lokal")
+// Wird derselbe Bau wiederholt, kommt der Versuch dazu: build6, build6.2, build6.3.
+val buildAttempt: String = System.getenv("GITHUB_RUN_ATTEMPT")?.takeIf { it != "1" }?.let { ".$it" }.orEmpty()
+val appVersion = "0.4.1-" + (buildNumber?.let { "build$it$buildAttempt" } ?: "lokal")
 
 base {
     archivesName.set("band4-navi-$appVersion")
@@ -32,8 +43,9 @@ android {
         if (keystorePath != null) {
             create("own") {
                 storeFile = file(keystorePath)
+                storeType = "pkcs12"
                 storePassword = System.getenv("SIGNING_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyAlias = findKeyAlias(keystorePath, System.getenv("SIGNING_KEYSTORE_PASSWORD"))
                 keyPassword = System.getenv("SIGNING_KEYSTORE_PASSWORD")
             }
         }

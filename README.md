@@ -36,7 +36,7 @@ Tippe auf **In 8 Sekunden senden** und sperre das Handy. Auf dem Band sollten �
 
 ### Testfahrt ohne Laufen
 
-**Testfahrt starten** spielt eine erfundene Strecke im Zeitraffer ab: abbiegen, verlaufen, neue Route und Ziel. Die Daten laufen durch denselben Code wie die echten Hinweise von CoMaps. Sperre nach dem Antippen das Handy, los geht es nach 8 Sekunden.
+**Testfahrt starten** spielt eine erfundene Strecke im Zeitraffer ab: abbiegen, verlaufen, neue Route und Ziel. Die Daten laufen durch denselben Code wie die echten Hinweise von CoMaps. Sperre nach dem Antippen das Handy, los geht es nach 8 Sekunden. Die Meldungen sind nummeriert, zum Beispiel `3/8`.
 
 Ob CoMaps selbst richtig navigiert, zeigt die Testfahrt nicht. Dafür gibt es Apps, die dem Handy einen falschen Standort vorgeben, zum Beispiel [GeoJoystick](https://f-droid.org/packages/com.k2040.geojoystick/) aus F-Droid.
 
@@ -63,7 +63,7 @@ Schalte in CoMaps unter *Einstellungen → Navigation* die **Automatische Routen
 
 Das Band zeigt beim Armheben immer das Zifferblatt. Die letzten Hinweise stehen dort in der Nachrichtenliste.
 
-Kommt nichts auf dem Band an, zeigt der Abschnitt **Zur Fehlersuche**, was die App zuletzt gelesen und gesendet hat.
+Kommt nichts auf dem Band an, zeigt der Abschnitt **Zur Fehlersuche**, was die App zuletzt gelesen und wann sie was gesendet hat. Jede Zeile ist eine Nachricht ans Band.
 
 Schau beim Fahren nicht auf das Band, wenn es die Verkehrslage nicht zulässt.
 
@@ -83,16 +83,35 @@ Dafür brauchst du JDK 17 und das Android-SDK. Android Studio bringt beides mit.
 
 ### Updates ohne Deinstallieren
 
-GitHub signiert jeden Bau mit einem neuen Debug-Schlüssel. Android lehnt ein Update mit anderem Schlüssel ab, dann musst du die alte App vorher deinstallieren. Mit einem eigenen Schlüssel entfällt das:
+Android nimmt ein Update nur an, wenn es mit demselben Schlüssel signiert ist. Ohne eigenen Schlüssel benutzt GitHub bei jedem Bau einen neuen, dann musst du die alte App vorher deinstallieren. Einen eigenen Schlüssel richtest du einmal ein:
 
-1. Schlüssel erzeugen:
+1. Öffne in Windows die **PowerShell**, füge diesen Block ein und drücke Enter:
+   ```powershell
+   & {
+     $ErrorActionPreference = 'Stop'
+     $dir = Join-Path $HOME 'band4-navi-schluessel'
+     $file = Join-Path $dir 'signing.p12'
+     if (Test-Path $file) { Write-Host "Es gibt schon einen Schluessel: $file"; return }
+     New-Item -ItemType Directory -Force $dir | Out-Null
+     $bytes = New-Object byte[] 24
+     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+     $password = [BitConverter]::ToString($bytes) -replace '-', ''
+     $secure = ConvertTo-SecureString $password -AsPlainText -Force
+     $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=band4-navi' -KeyAlgorithm RSA -KeyLength 3072 -KeyExportPolicy Exportable -NotAfter (Get-Date).AddYears(30) -CertStoreLocation 'Cert:\CurrentUser\My'
+     Export-PfxCertificate -Cert $cert -FilePath $file -Password $secure | Out-Null
+     Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)"
+     Set-Clipboard ([Convert]::ToBase64String([IO.File]::ReadAllBytes($file)))
+     Read-Host '1) SIGNING_KEYSTORE_BASE64 ist kopiert. Bei GitHub einfuegen, dann hier Enter'
+     Set-Clipboard $password
+     Read-Host '2) SIGNING_KEYSTORE_PASSWORD ist kopiert. Bei GitHub und im Passwortmanager einfuegen, dann Enter'
+     Set-Clipboard ' '
+     Write-Host "Fertig. Sichere diese Datei: $file"
+   }
    ```
-   keytool -genkeypair -keystore signing.p12 -storetype PKCS12 -alias band4navi -keyalg RSA -keysize 3072 -validity 10000
-   ```
-2. Auf GitHub unter *Settings → Secrets and variables → Actions* zwei Secrets anlegen:
-   - `SIGNING_KEYSTORE_BASE64`: Ausgabe von `base64 -w0 signing.p12`
-   - `SIGNING_KEYSTORE_PASSWORD`: das gewählte Passwort
-3. `signing.p12` sicher aufbewahren und **nie** ins Repository legen.
+2. Lege auf GitHub unter *Settings → Secrets and variables → Actions → New repository secret* nacheinander die beiden Secrets an. Den Wert hat das Skript jeweils schon in die Zwischenablage kopiert.
+3. Sichere `signing.p12` und das Passwort an einem zweiten Ort. Gehen sie verloren, musst du die App einmal deinstallieren. Lege sie **nie** ins Repository.
+
+Ob der eigene Schlüssel benutzt wurde, steht in der Zusammenfassung jedes Baus auf GitHub.
 
 ## Aufbau
 

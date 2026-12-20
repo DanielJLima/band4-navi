@@ -22,25 +22,46 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - name: Eigenen Signaturschluessel bereitstellen
+      - name: Signaturschluessel bereitstellen
+        id: key
         env:
           KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing.p12"
-            echo "SIGNING_KEYSTORE_FILE=$RUNNER_TEMP/signing.p12" >> "$GITHUB_ENV"
+          file="$RUNNER_TEMP/signing.p12"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$PASSWORD" ]; then
+            if ! echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$file"; then
+              echo "::error::SIGNING_KEYSTORE_BASE64 ist unvollstaendig. Bitte das Secret neu einfuegen."
+              exit 1
+            fi
+            if ! keytool -list -keystore "$file" -storetype PKCS12 -storepass:env PASSWORD > /dev/null; then
+              echo "::error::Schluessel und Passwort passen nicht zusammen. Bitte beide Secrets neu einfuegen."
+              exit 1
+            fi
+            echo "kind=eigener Schluessel" >> "$GITHUB_OUTPUT"
+          elif [ -n "$KEYSTORE_BASE64" ] || [ -n "$PASSWORD" ]; then
+            echo "::error::Es fehlt eines der Secrets SIGNING_KEYSTORE_BASE64 und SIGNING_KEYSTORE_PASSWORD."
+            exit 1
           else
+            # Wegwerfschluessel, so aufgebaut wie ein Export aus Windows.
+            openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=Wegwerfschluessel" \
+              -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/cert.pem" 2> /dev/null
+            openssl pkcs12 -export -inkey "$RUNNER_TEMP/key.pem" -in "$RUNNER_TEMP/cert.pem" \
+              -name "te-$(cat /proc/sys/kernel/random/uuid)" -out "$file" -passout pass:wegwerf
+            echo "kind=Wegwerfschluessel" >> "$GITHUB_OUTPUT"
             echo "::notice::Kein eigener Schluessel hinterlegt. Vor einem Update muss die alte App deinstalliert werden."
           fi
+          echo "SIGNING_KEYSTORE_FILE=$file" >> "$GITHUB_ENV"
 
       - name: Testen und bauen
         env:
-          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: band4navi
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD || 'wegwerf' }}
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
       - name: APK nach der Version benennen
         id: apk
+        env:
+          KIND: ${{ steps.key.outputs.kind }}
         run: |
           built=$(ls app/build/outputs/apk/debug/band4-navi-*-debug.apk)
           name=$(basename "$built" -debug.apk)
@@ -54,7 +75,15 @@ jobs:
             echo "::error::Dateiname und Version in der App stimmen nicht ueberein."
             exit 1
           fi
-          echo "### $name.apk" >> "$GITHUB_STEP_SUMMARY"
+
+          # Der Fingerabdruck bleibt gleich, solange derselbe Schluessel benutzt wird.
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          fingerprint=$("$apksigner" verify --print-certs "$name.apk" | sed -n 's/.*SHA-256 digest: //p' | head -1)
+          echo "Signatur: $KIND, $fingerprint"
+          {
+            echo "### $name.apk"
+            echo "Signatur: $KIND (\`${fingerprint:0:16}\`)"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Pruefen, dass keine heiklen Rechte enthalten sind
         # INTERNET wegen des Datenschutzes, die uebrigen blockiert Play Protect beim Installieren.
