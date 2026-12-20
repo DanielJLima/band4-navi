@@ -132,7 +132,7 @@ Ob der eigene Schlüssel benutzt wurde, steht in der Zusammenfassung jedes Baus 
 
 1. In `app/build.gradle.kts` steht unter `releaseVersion` die nächste Version, etwa `1.1.0`.
 2. In `CHANGELOG.md` einen Abschnitt `## 1.1.0` mit den Änderungen ergänzen.
-3. Auf GitHub unter *Releases → Draft a new release* den Tag `v1.1.0` auf `main` anlegen, oder lokal `git tag v1.1.0 && git push origin v1.1.0`.
+3. Auf GitHub unter *Releases → Draft a new release* bei *Choose a tag* `v1.1.0` eintippen, *Create new tag* wählen, Ziel `main`, und **Publish release** klicken. Titel und Beschreibung füllt GitHub selbst aus. Alternativ lokal `git tag v1.1.0 && git push origin v1.1.0`.
 
 GitHub baut die APK dann mit dem eigenen Schlüssel und legt sie auf der Release-Seite ab. Ohne Tag entstehen Testbauten wie `1.1.0-build12`. Sie liegen nur unter *Actions*.
 
