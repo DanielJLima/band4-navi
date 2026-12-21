@@ -16,6 +16,7 @@ import android.widget.TextView
 import android.widget.Toast
 import io.github.danieljlima.band4navi.core.Alert
 import io.github.danieljlima.band4navi.core.BandFormatter
+import io.github.danieljlima.band4navi.core.BandMessage
 import io.github.danieljlima.band4navi.core.Direction
 import io.github.danieljlima.band4navi.core.NavHint
 import io.github.danieljlima.band4navi.core.Profile
@@ -47,6 +48,7 @@ class MainActivity : Activity() {
         button(R.id.button_test_now).setOnClickListener { sendTest() }
         button(R.id.button_simulate).setOnClickListener { startSimulation() }
         button(R.id.button_test_delayed).setOnClickListener { sendDelayedTest() }
+        button(R.id.button_char_test).setOnClickListener { sendCharTest() }
 
         switch(R.id.switch_refresh).apply {
             isChecked = settings.refresh
@@ -107,6 +109,24 @@ class MainActivity : Activity() {
     }
 
     /** Gibt Zeit, das Handy zu sperren. Gadgetbridge leitet sonst je nach Einstellung nichts weiter. */
+    /**
+     * Schickt zwei Meldungen mit nummerierten Sonderzeichen. Welche Nummern lesbar ankommen,
+     * zeigt, was die Schrift des Bands kennt.
+     */
+    private fun sendCharTest() {
+        if (!notifier.canNotify()) {
+            toast(R.string.notifications_blocked)
+            return
+        }
+        toast(R.string.test_lock_now)
+        getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "band4navi:chars")
+            .acquire(TEST_DELAY_MS + CHAR_TEST_GAP_MS * CHAR_TESTS.size + 2000)
+        CHAR_TESTS.forEachIndexed { index, message ->
+            handler.postDelayed({ notifier.send(message) }, TEST_DELAY_MS + index * CHAR_TEST_GAP_MS)
+        }
+    }
+
     private fun sendDelayedTest() {
         toast(R.string.test_lock_now)
         getSystemService(PowerManager::class.java)
@@ -184,6 +204,12 @@ class MainActivity : Activity() {
 
     private companion object {
         const val TEST_DELAY_MS = 8000L
+        const val CHAR_TEST_GAP_MS = 10_000L
+
+        val CHAR_TESTS = listOf(
+            BandMessage("Test A", "1← 2→ 3↑ 4↖ 5↗ 6↰ 7↱ 8↶"),
+            BandMessage("Test B", "9⬅ 10➡ 11⬆ 12▲ 13► 14◄ 15✓ 16😀"),
+        )
         val PROFILE_BUTTONS = mapOf(
             Profile.WALK to R.id.profile_walk,
             Profile.BIKE to R.id.profile_bike,

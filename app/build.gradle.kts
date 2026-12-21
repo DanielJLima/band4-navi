@@ -23,7 +23,7 @@ val buildNumber: String? = System.getenv("GITHUB_RUN_NUMBER")
 val buildAttempt: String = System.getenv("GITHUB_RUN_ATTEMPT")?.takeIf { it != "1" }?.let { ".$it" }.orEmpty()
 
 // Die naechste Version, die veroeffentlicht werden soll. Ein Release-Tag muss dazu passen.
-val releaseVersion = "1.0.0"
+val releaseVersion = "1.1.0"
 
 // Bei einem Tag wie v1.0.0 ist es eine veroeffentlichte Version, sonst ein Testbau.
 val releaseTag: String? = System.getenv("GITHUB_REF_NAME")?.takeIf { System.getenv("GITHUB_REF_TYPE") == "tag" }
