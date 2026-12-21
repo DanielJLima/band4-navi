@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1F5F4A</color>
+
+    <color name="phase_off">#B3261E</color>
+    <color name="phase_setup">#5F6368</color>
+    <color name="phase_waiting">#9A5B00</color>
+    <color name="phase_navigating">#1F7A4D</color>
+    <color name="phase_simulating">#1F5F9E</color>
 </resources>

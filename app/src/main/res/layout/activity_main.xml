@@ -19,8 +19,42 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/phase_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:padding="16dp"
+            android:textColor="#FFFFFFFF"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/phase_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+        <Button
+            android:id="@+id/button_main"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:minHeight="72dp"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/shortcut_tip" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="@string/intro" />
 
         <TextView
@@ -52,80 +86,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/comaps_button" />
-
-        <TextView
-            style="@style/Section"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/section_test" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/test_hint" />
-
-        <Button
-            android:id="@+id/button_test_delayed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/test_delayed" />
-
-        <Button
-            android:id="@+id/button_test_now"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/test_now" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/char_test_hint" />
-
-        <Button
-            android:id="@+id/button_char_test"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/char_test" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/simulation_hint" />
-
-        <Button
-            android:id="@+id/button_simulate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/simulation_button" />
-
-        <TextView
-            style="@style/Section"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/section_navigation" />
-
-        <TextView
-            android:id="@+id/status_running"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <Button
-            android:id="@+id/button_start"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/start" />
-
-        <Button
-            android:id="@+id/button_stop"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/stop" />
 
         <TextView
             style="@style/Section"
@@ -178,6 +138,43 @@
             style="@style/Section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:text="@string/section_test" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/test_hint" />
+
+        <Button
+            android:id="@+id/button_test_delayed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/test_delayed" />
+
+        <Button
+            android:id="@+id/button_test_now"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/test_now" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/simulation_hint" />
+
+        <Button
+            android:id="@+id/button_simulate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/simulation_button" />
+
+        <TextView
+            style="@style/Section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:text="@string/section_log" />
 
         <TextView
@@ -204,5 +201,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textIsSelectable="true" />
+
     </LinearLayout>
 </ScrollView>

@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.1.0
+
+- Große farbige Anzeige ganz oben: AUS, BEREIT, NAVIGIERT oder TESTFAHRT.
+- Kurzbefehl **Navi Start** am App-Symbol: startet die App und öffnet CoMaps in einem Schritt.
+- Die App bleibt zwischen zwei Routen bereit, bis zu 4 Stunden ohne Navigation. Bisher endete sie 5 Minuten nach der Ankunft.
+- Nach der Testfahrt ist die App gleich bereit für CoMaps.
+- Die Benachrichtigung auf dem Handy zeigt, ob die App bereit ist oder navigiert, und kann CoMaps öffnen.
+
 ## 1.0.0
 
 Erste veröffentlichte Version.

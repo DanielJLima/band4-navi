@@ -3,14 +3,18 @@ package io.github.danieljlima.band4navi
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
+/** Was der Dienst gerade tut. */
+enum class Phase { OFF, WAITING, NAVIGATING, SIMULATING }
+
 /**
  * Stand und Verlauf fuer die Anzeige in der App. Liegt nur im Arbeitsspeicher, weil die
  * Texte verraten, wo man unterwegs ist.
  */
 object NavStatus {
-    @Volatile var running = false
-    @Volatile var simulating = false
+    @Volatile var phase = Phase.OFF
     @Volatile var lastReceived: String? = null
+
+    val running get() = phase != Phase.OFF
 
     private const val MAX_SENT = 30
     private val TIME = DateTimeFormatter.ofPattern("HH:mm:ss")

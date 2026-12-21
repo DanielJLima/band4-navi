@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="start_navigation"
+        android:shortcutLongLabel="@string/shortcut_long"
+        android:shortcutShortLabel="@string/shortcut_short">
+        <intent
+            android:action="io.github.danieljlima.band4navi.START_NAVIGATION"
+            android:targetClass="io.github.danieljlima.band4navi.MainActivity"
+            android:targetPackage="io.github.danieljlima.band4navi" />
+    </shortcut>
+</shortcuts>

@@ -26,6 +26,7 @@ import io.github.danieljlima.band4navi.core.Simulation
 
 /**
  * Laeuft vom Start bis zum Beenden durch den Nutzer und schickt die Hinweise von CoMaps weiter.
+ * Zwischen zwei Routen bleibt er bereit, damit man ihn nicht vor jedem Weg neu starten muss.
  * Braucht bewusst keinen Zugriff auf Benachrichtigungen.
  */
 class NavService : Service() {
@@ -66,17 +67,20 @@ class NavService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val simulate = intent?.action == ACTION_SIMULATE
-        NavStatus.simulating = simulate
-        NavStatus.running = true
-        showRunning(simulate)
-        handler.post(if (simulate) ::simulate else ::connect)
+        if (intent?.action == ACTION_SIMULATE) {
+            NavStatus.phase = Phase.SIMULATING
+            handler.post(::simulate)
+        } else if (NavStatus.phase == Phase.OFF) {
+            NavStatus.phase = Phase.WAITING
+            handler.post(::connect)
+        }
+        // Laeuft der Dienst schon, bleibt eine laufende Navigation unberuehrt.
+        startForeground()
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
-        NavStatus.running = false
-        NavStatus.simulating = false
+        NavStatus.phase = Phase.OFF
         contentResolver.unregisterContentObserver(observer)
         thread.quit()
         wakeLock.release()
@@ -98,7 +102,8 @@ class NavService : Service() {
         tracker.reset()
         queue.reset()
         handler.removeCallbacksAndMessages(QUEUE)
-        stopAfter(IDLE_TIMEOUT_MS)
+        setPhase(Phase.WAITING)
+        stopAfter(STANDBY_TIMEOUT_MS)
         contentResolver.unregisterContentObserver(observer)
         try {
             contentResolver.registerContentObserver(CoMaps.liveUri(name), true, observer)
@@ -111,7 +116,7 @@ class NavService : Service() {
         update()
     }
 
-    /** Spielt eine erfundene Strecke ab und beendet sich danach. */
+    /** Spielt eine erfundene Strecke ab und ist danach bereit fuer CoMaps. */
     private fun simulate() {
         contentResolver.unregisterContentObserver(observer)
         comaps = null
@@ -133,25 +138,26 @@ class NavService : Service() {
             }, SIMULATION, time)
             time += step.durationMs
         }
-        // Etwas Luft, damit die letzte Meldung noch rausgeht.
-        handler.postAtTime({ stopSelf() }, SIMULATION, time + AlertQueue.MIN_GAP_MS + 1000)
+        // Etwas Luft, damit die letzte Meldung noch rausgeht. Danach geht es echt weiter, so ist
+        // die App nach dem Test schon bereit fuer den Spaziergang.
+        handler.postAtTime({ connect() }, SIMULATION, time + AlertQueue.MIN_GAP_MS + 1000)
     }
 
     private fun update() {
         val state = CoMaps.read(this, comaps ?: return)
         NavStatus.lastReceived = describe(state)
-        if (state == null) {
-            stopAfter(IDLE_TIMEOUT_MS)
-            return
-        }
+        if (state == null) return
 
-        val alert = handle(state)
+        handle(state)
+        val navigating = state is NavState.OnRoute || state is NavState.OffRoute
+        setPhase(if (navigating) Phase.NAVIGATING else Phase.WAITING)
+        if (state != NavState.Idle) stopAfter(STANDBY_TIMEOUT_MS)
+    }
 
-        // Nach der Ankunft bleibt kurz Zeit fuer eine neue Route, dann endet der Dienst von selbst.
-        when {
-            alert == Alert.Arrived -> stopAfter(ARRIVED_TIMEOUT_MS)
-            state != NavState.Idle -> stopAfter(IDLE_TIMEOUT_MS)
-        }
+    private fun setPhase(phase: Phase) {
+        if (NavStatus.phase == phase) return
+        NavStatus.phase = phase
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
     }
 
     private fun handle(state: NavState): Alert? {
@@ -170,7 +176,7 @@ class NavService : Service() {
         notifier.send(numbering?.next(message) ?: message)
     }
 
-    /** Vergessenes Beenden soll nicht ueber Nacht den Akku belasten. */
+    /** Vergessenes Beenden soll nicht ueber Nacht laufen. */
     private fun stopAfter(delayMs: Long) {
         handler.removeCallbacks(stopWhenIdle)
         handler.postDelayed(stopWhenIdle, delayMs)
@@ -188,29 +194,43 @@ class NavService : Service() {
     }
 
     /** Dauerhafte Anzeige auf dem Handy. Gadgetbridge leitet solche Meldungen nicht ans Band weiter. */
-    private fun showRunning(simulate: Boolean) {
+    private fun startForeground() {
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun buildNotification(): Notification {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL_ID, getString(R.string.channel_running), NotificationManager.IMPORTANCE_LOW),
         )
+        val (title, text) = when (NavStatus.phase) {
+            Phase.SIMULATING -> R.string.simulation_title to R.string.simulation_text
+            Phase.NAVIGATING -> R.string.navigating_title to R.string.navigating_text
+            else -> R.string.waiting_title to R.string.waiting_text
+        }
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         val stop = PendingIntent.getService(
             this, 0, Intent(this, NavService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = Notification.Builder(this, CHANNEL_ID)
+        val builder = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_turn)
-            .setContentTitle(getString(if (simulate) R.string.simulation_title else R.string.running_title))
-            .setContentText(getString(if (simulate) R.string.simulation_text else R.string.running_text))
+            .setContentTitle(getString(title))
+            .setContentText(getString(text))
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, getString(R.string.stop), stop).build())
-            .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        if (NavStatus.phase == Phase.WAITING) {
+            CoMaps.installedPackage(this)?.let(packageManager::getLaunchIntentForPackage)?.let { launch ->
+                val openCoMaps = PendingIntent.getActivity(this, 1, launch, PendingIntent.FLAG_IMMUTABLE)
+                builder.addAction(Notification.Action.Builder(null, getString(R.string.open_comaps), openCoMaps).build())
+            }
         }
+        return builder.addAction(Notification.Action.Builder(null, getString(R.string.stop), stop).build()).build()
     }
 
     private class Numbering(private val total: Int) {
@@ -232,8 +252,8 @@ class NavService : Service() {
 
         private const val CHANNEL_ID = "running"
         private const val NOTIFICATION_ID = 2
-        private const val IDLE_TIMEOUT_MS = 30 * 60 * 1000L
-        private const val ARRIVED_TIMEOUT_MS = 5 * 60 * 1000L
+        /** Ohne Navigation in CoMaps endet die Bereitschaft nach dieser Zeit von selbst. */
+        private const val STANDBY_TIMEOUT_MS = 4 * 60 * 60 * 1000L
 
         fun start(context: Context) {
             context.startForegroundService(Intent(context, NavService::class.java))

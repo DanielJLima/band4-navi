@@ -16,7 +16,6 @@ import android.widget.TextView
 import android.widget.Toast
 import io.github.danieljlima.band4navi.core.Alert
 import io.github.danieljlima.band4navi.core.BandFormatter
-import io.github.danieljlima.band4navi.core.BandMessage
 import io.github.danieljlima.band4navi.core.Direction
 import io.github.danieljlima.band4navi.core.NavHint
 import io.github.danieljlima.band4navi.core.Profile
@@ -41,14 +40,14 @@ class MainActivity : Activity() {
         notifier = BandNotifier(this)
         text(R.id.version).text = getString(R.string.version, packageManager.getPackageInfo(packageName, 0).versionName)
 
-        button(R.id.button_start).setOnClickListener { startNavigation() }
-        button(R.id.button_stop).setOnClickListener { NavService.stop(this) }
+        button(R.id.button_main).setOnClickListener {
+            if (NavStatus.running) NavService.stop(this) else startNavigation()
+        }
         button(R.id.button_notify).setOnClickListener { requestNotifications() }
         button(R.id.button_comaps).setOnClickListener { requestCoMaps() }
         button(R.id.button_test_now).setOnClickListener { sendTest() }
         button(R.id.button_simulate).setOnClickListener { startSimulation() }
         button(R.id.button_test_delayed).setOnClickListener { sendDelayedTest() }
-        button(R.id.button_char_test).setOnClickListener { sendCharTest() }
 
         switch(R.id.switch_refresh).apply {
             isChecked = settings.refresh
@@ -64,6 +63,19 @@ class MainActivity : Activity() {
                 PROFILE_BUTTONS.entries.firstOrNull { it.value == id }?.let { settings.profile = it.key }
             }
         }
+        handleShortcut(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShortcut(intent)
+    }
+
+    /** Der Kurzbefehl am App-Symbol startet alles in einem Schritt. */
+    private fun handleShortcut(intent: Intent?) {
+        if (intent?.action != ACTION_START_NAVIGATION) return
+        setIntent(Intent(this, MainActivity::class.java))
+        startNavigation()
     }
 
     override fun onResume() {
@@ -109,24 +121,6 @@ class MainActivity : Activity() {
     }
 
     /** Gibt Zeit, das Handy zu sperren. Gadgetbridge leitet sonst je nach Einstellung nichts weiter. */
-    /**
-     * Schickt zwei Meldungen mit nummerierten Sonderzeichen. Welche Nummern lesbar ankommen,
-     * zeigt, was die Schrift des Bands kennt.
-     */
-    private fun sendCharTest() {
-        if (!notifier.canNotify()) {
-            toast(R.string.notifications_blocked)
-            return
-        }
-        toast(R.string.test_lock_now)
-        getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "band4navi:chars")
-            .acquire(TEST_DELAY_MS + CHAR_TEST_GAP_MS * CHAR_TESTS.size + 2000)
-        CHAR_TESTS.forEachIndexed { index, message ->
-            handler.postDelayed({ notifier.send(message) }, TEST_DELAY_MS + index * CHAR_TEST_GAP_MS)
-        }
-    }
-
     private fun sendDelayedTest() {
         toast(R.string.test_lock_now)
         getSystemService(PowerManager::class.java)
@@ -174,20 +168,30 @@ class MainActivity : Activity() {
         )
         if (comaps == null) findViewById<View>(R.id.button_comaps).visibility = View.GONE
 
-        val running = NavStatus.running
-        text(R.id.status_running).setText(
-            when {
-                NavStatus.simulating -> R.string.state_simulating
-                running -> R.string.state_running
-                else -> R.string.state_stopped
-            },
-        )
-        button(R.id.button_simulate).isEnabled = !running
-        findViewById<View>(R.id.button_stop).visibility = if (running) View.VISIBLE else View.GONE
+        showPhase(ready = comapsReady && notifier.canNotify())
 
         val none = getString(R.string.nothing_yet)
         text(R.id.last_received).text = NavStatus.lastReceived ?: none
         text(R.id.last_sent).text = NavStatus.sentHistory() ?: none
+    }
+
+    /** Grosse farbige Anzeige ganz oben, damit man den Start nicht vergisst. */
+    private fun showPhase(ready: Boolean) {
+        val phase = NavStatus.phase
+        val (title, detail, color) = when {
+            phase == Phase.SIMULATING -> Triple(R.string.phase_simulating, R.string.phase_simulating_detail, R.color.phase_simulating)
+            phase == Phase.NAVIGATING -> Triple(R.string.phase_navigating, 0, R.color.phase_navigating)
+            phase == Phase.WAITING -> Triple(R.string.phase_waiting, R.string.phase_waiting_detail, R.color.phase_waiting)
+            !ready -> Triple(R.string.phase_setup, R.string.phase_setup_detail, R.color.phase_setup)
+            else -> Triple(R.string.phase_off, R.string.phase_off_detail, R.color.phase_off)
+        }
+        text(R.id.phase_title).apply {
+            setText(title)
+            setBackgroundColor(getColor(color))
+        }
+        text(R.id.phase_detail).text = if (detail == 0) NavStatus.lastReceived.orEmpty() else getString(detail)
+        button(R.id.button_main).setText(if (phase == Phase.OFF) R.string.start else R.string.stop)
+        button(R.id.button_simulate).isEnabled = phase != Phase.SIMULATING
     }
 
     private fun showStep(status: Int, button: Int, done: Boolean, doneText: Int, openText: Int) {
@@ -204,12 +208,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val TEST_DELAY_MS = 8000L
-        const val CHAR_TEST_GAP_MS = 10_000L
-
-        val CHAR_TESTS = listOf(
-            BandMessage("Test A", "1← 2→ 3↑ 4↖ 5↗ 6↰ 7↱ 8↶"),
-            BandMessage("Test B", "9⬅ 10➡ 11⬆ 12▲ 13► 14◄ 15✓ 16😀"),
-        )
+        const val ACTION_START_NAVIGATION = "io.github.danieljlima.band4navi.START_NAVIGATION"
         val PROFILE_BUTTONS = mapOf(
             Profile.WALK to R.id.profile_walk,
             Profile.BIKE to R.id.profile_bike,

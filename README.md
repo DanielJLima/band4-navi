@@ -42,9 +42,13 @@ Ob CoMaps selbst richtig navigiert, zeigt die Testfahrt nicht. Dafür gibt es Ap
 
 ## Navigieren
 
-1. Tippe auf **Start und CoMaps öffnen**.
-2. Starte deine Route in CoMaps.
-3. Am Ziel beendet sich die App nach 5 Minuten selbst. Vorher geht es über **Beenden** in der Benachrichtigung. Kommt 30 Minuten lang nichts von CoMaps, endet sie ebenfalls.
+1. Tippe auf **START und CoMaps öffnen**. Die Anzeige oben wird gelb: **BEREIT**.
+2. Starte deine Route in CoMaps. Sobald CoMaps navigiert, wird die Anzeige grün: **NAVIGIERT**.
+3. Die App bleibt danach bereit, auch für die nächste Route. Beenden geht über den großen Knopf oder über **Beenden** in der Benachrichtigung. Ohne Navigation endet die Bereitschaft nach 4 Stunden von selbst.
+
+Steht oben rot **AUS**, bekommt das Band keine Hinweise.
+
+**Schneller starten:** Halte das App-Symbol gedrückt und zieh **Navi Start** auf den Startbildschirm. Ein Tipp darauf startet die App und öffnet CoMaps in einem Schritt. Nimmst du dieses Symbol statt des CoMaps-Symbols, kannst du den Start nicht mehr vergessen.
 
 Schalte in CoMaps unter *Einstellungen → Navigation* die **Automatische Routenneuberechnung** ein. Sonst bekommst du nach dem Verlaufen keine neue Route.
 
