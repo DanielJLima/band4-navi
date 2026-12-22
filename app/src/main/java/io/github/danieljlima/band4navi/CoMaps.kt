@@ -38,18 +38,23 @@ object CoMaps {
     /** CoMaps meldet Aenderungen an dieser Adresse bei jeder neuen Position. */
     fun liveUri(packageName: String): Uri = Uri.parse("content://$packageName.provider.navigation/live")
 
-    /** Gibt null zurueck, wenn die Freigabe fehlt oder CoMaps die Schnittstelle nicht hat. */
-    fun read(context: Context, packageName: String): NavState? = try {
-        context.contentResolver.query(liveUri(packageName), COLUMNS, null, null, null)?.use(::toState)
+    /** Was CoMaps geliefert hat, roh fuer das Protokoll und uebersetzt. */
+    data class Reading(val raw: String, val state: NavState?)
+
+    /** [Reading.state] ist null, wenn die Freigabe fehlt oder CoMaps die Schnittstelle nicht hat. */
+    fun read(context: Context, packageName: String): Reading = try {
+        context.contentResolver.query(liveUri(packageName), COLUMNS, null, null, null)?.use(::toReading)
+            ?: Reading("keine Antwort", null)
     } catch (e: RuntimeException) {
         // Fehler der anderen App duerfen den Dienst nicht beenden.
         Log.w(TAG, "CoMaps-Abfrage fehlgeschlagen", e)
-        null
+        Reading("Fehler: ${e.javaClass.simpleName}: ${e.message}", null)
     }
 
-    private fun toState(cursor: Cursor): NavState {
-        if (!cursor.moveToFirst()) return NavState.Idle
-        return CoMapsMapper.map(
+    private fun toReading(cursor: Cursor): Reading {
+        if (!cursor.moveToFirst()) return Reading("keine Route", NavState.Idle)
+        val raw = COLUMNS.joinToString(" ") { "$it=${cursor.text(it) ?: "-"}" }
+        val state = CoMapsMapper.map(
             sessionState = cursor.text("session_state"),
             carDirection = cursor.text("car_direction"),
             pedestrianDirection = cursor.text("pedestrian_direction"),
@@ -59,6 +64,7 @@ object CoMaps {
             exitNumber = cursor.text("exit_num")?.toIntOrNull(),
             routeRevision = cursor.text("route_revision")?.toIntOrNull(),
         )
+        return Reading(raw, state)
     }
 
     private fun Cursor.text(column: String): String? {

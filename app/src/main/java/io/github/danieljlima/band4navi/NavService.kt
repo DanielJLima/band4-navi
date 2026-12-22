@@ -46,31 +46,46 @@ class NavService : Service() {
     /** Nummeriert die Meldungen der Testfahrt, sonst null. */
     private var numbering: Numbering? = null
 
-    private val stopWhenIdle = Runnable { stopSelf() }
+    private val stopWhenIdle = Runnable {
+        EventLog.log("DIENST", "4 Stunden ohne Navigation, beendet")
+        stopSelf()
+    }
+
+    /**
+     * Am Ziel oder beim Abbrechen beendet CoMaps die Navigation, ohne Bescheid zu sagen.
+     * Kommt eine Weile nichts, fragt die App deshalb selbst nach.
+     */
+    private val watchdog = Runnable { update("Nachfrage") }
 
     override fun onCreate() {
         super.onCreate()
         settings = Settings(this)
+        EventLog.init(this)
         notifier = BandNotifier(this)
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "band4navi:simulation")
             .apply { setReferenceCounted(false) }
         thread = HandlerThread("nav-hints").apply { start() }
         handler = Handler(thread.looper)
+        tracker.onNote = { EventLog.log("NOTIZ", it) }
+        queue.onNote = { EventLog.log("WARTE", it) }
         observer = object : ContentObserver(handler) {
-            override fun onChange(selfChange: Boolean) = update()
+            override fun onChange(selfChange: Boolean) = update("Meldung")
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            EventLog.log("DIENST", "beendet ueber die Benachrichtigung")
             stopSelf()
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_SIMULATE) {
+            EventLog.log("DIENST", "Testfahrt gestartet, ${settings.profile}, auffrischen=${settings.refresh}")
             NavStatus.phase = Phase.SIMULATING
             handler.post(::simulate)
         } else if (NavStatus.phase == Phase.OFF) {
+            EventLog.log("DIENST", "gestartet, ${settings.profile}, auffrischen=${settings.refresh}")
             NavStatus.phase = Phase.WAITING
             handler.post(::connect)
         }
@@ -81,6 +96,7 @@ class NavService : Service() {
 
     override fun onDestroy() {
         NavStatus.phase = Phase.OFF
+        EventLog.log("DIENST", "aus")
         contentResolver.unregisterContentObserver(observer)
         thread.quit()
         wakeLock.release()
@@ -92,8 +108,10 @@ class NavService : Service() {
     private fun connect() {
         numbering = null
         handler.removeCallbacksAndMessages(SIMULATION)
+        handler.removeCallbacks(watchdog)
         val name = CoMaps.installedPackage(this)
         if (name == null) {
+            EventLog.log("FEHLER", "CoMaps ist nicht installiert")
             NavStatus.lastReceived = getString(R.string.comaps_missing)
             stopSelf()
             return
@@ -109,11 +127,13 @@ class NavService : Service() {
             contentResolver.registerContentObserver(CoMaps.liveUri(name), true, observer)
         } catch (e: SecurityException) {
             Log.w(TAG, "CoMaps hat keine Navigations-Schnittstelle", e)
+            EventLog.log("FEHLER", "keine Navigations-Schnittstelle: ${e.message}")
             NavStatus.lastReceived = getString(R.string.comaps_unavailable)
             stopSelf()
             return
         }
-        update()
+        EventLog.log("DIENST", "bereit, wartet auf $name")
+        update("Start")
     }
 
     /** Spielt eine erfundene Strecke ab und ist danach bereit fuer CoMaps. */
@@ -121,6 +141,7 @@ class NavService : Service() {
         contentResolver.unregisterContentObserver(observer)
         comaps = null
         handler.removeCallbacks(stopWhenIdle)
+        handler.removeCallbacks(watchdog)
         handler.removeCallbacksAndMessages(SIMULATION)
         handler.removeCallbacksAndMessages(QUEUE)
         tracker.reset()
@@ -134,6 +155,7 @@ class NavService : Service() {
         for (step in steps) {
             handler.postAtTime({
                 NavStatus.lastReceived = getString(R.string.simulation_prefix, describe(step.state))
+                EventLog.raw("Testfahrt", describe(step.state).replace('\n', ' '))
                 handle(step.state)
             }, SIMULATION, time)
             time += step.durationMs
@@ -143,19 +165,25 @@ class NavService : Service() {
         handler.postAtTime({ connect() }, SIMULATION, time + AlertQueue.MIN_GAP_MS + 1000)
     }
 
-    private fun update() {
-        val state = CoMaps.read(this, comaps ?: return)
+    private fun update(source: String) {
+        val name = comaps ?: return
+        handler.removeCallbacks(watchdog)
+        val reading = CoMaps.read(this, name)
+        EventLog.raw(source, reading.raw)
+        val state = reading.state
         NavStatus.lastReceived = describe(state)
         if (state == null) return
 
         handle(state)
         val navigating = state is NavState.OnRoute || state is NavState.OffRoute
+        if (navigating || state == NavState.Preparing) handler.postDelayed(watchdog, WATCHDOG_MS)
         setPhase(if (navigating) Phase.NAVIGATING else Phase.WAITING)
         if (state != NavState.Idle) stopAfter(STANDBY_TIMEOUT_MS)
     }
 
     private fun setPhase(phase: Phase) {
         if (NavStatus.phase == phase) return
+        EventLog.log("PHASE", phase.name)
         NavStatus.phase = phase
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
     }
@@ -163,17 +191,26 @@ class NavService : Service() {
     private fun handle(state: NavState): Alert? {
         val alert = tracker.update(state, settings.profile, settings.refresh)
         if (alert != null) {
-            val due = queue.offer(alert, SystemClock.uptimeMillis())
-            handler.removeCallbacksAndMessages(QUEUE)
-            handler.postAtTime(::flush, QUEUE, due)
+            EventLog.log("MELDUNG", alert.toString())
+            queue.offer(alert, SystemClock.uptimeMillis())
+            scheduleFlush()
         }
         return alert
     }
 
+    private fun scheduleFlush() {
+        handler.removeCallbacksAndMessages(QUEUE)
+        val due = queue.nextDue() ?: return
+        handler.postAtTime(::flush, QUEUE, due)
+    }
+
     private fun flush() {
-        val alert = queue.poll(SystemClock.uptimeMillis()) ?: return
-        val message = BandFormatter.format(alert, settings.replaceUmlauts)
-        notifier.send(numbering?.next(message) ?: message)
+        val alert = queue.poll(SystemClock.uptimeMillis())
+        if (alert != null) {
+            val message = BandFormatter.format(alert, settings.replaceUmlauts)
+            notifier.send(numbering?.next(message) ?: message)
+        }
+        scheduleFlush()
     }
 
     /** Vergessenes Beenden soll nicht ueber Nacht laufen. */
@@ -253,6 +290,9 @@ class NavService : Service() {
         private const val CHANNEL_ID = "running"
         private const val NOTIFICATION_ID = 2
         /** Ohne Navigation in CoMaps endet die Bereitschaft nach dieser Zeit von selbst. */
+        /** CoMaps meldet sich beim Navigieren etwa jede Sekunde. */
+        private const val WATCHDOG_MS = 4000L
+
         private const val STANDBY_TIMEOUT_MS = 4 * 60 * 60 * 1000L
 
         fun start(context: Context) {

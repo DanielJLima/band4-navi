@@ -35,7 +35,10 @@ class BandNotifier(private val context: Context) {
 
     @Suppress("DEPRECATION") // setPriority: Gadgetbridge ueberspringt Benachrichtigungen mit niedriger Prioritaet.
     fun send(message: BandMessage) {
-        if (!canNotify()) return
+        if (!canNotify()) {
+            EventLog.log("FEHLER", "Benachrichtigungen aus, nicht gesendet: ${message.title}")
+            return
+        }
         // Bewusst weder "ongoing" noch "local only", beides wuerde Gadgetbridge nicht weiterleiten.
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_turn)
@@ -51,6 +54,7 @@ class BandNotifier(private val context: Context) {
         // Band nicht immer neu an.
         manager.notify(FIRST_ID + nextSlot++ % SLOTS, notification)
         NavStatus.addSent("${message.title} · ${message.body}")
+        EventLog.log("SENDE", "${message.title} · ${message.body}")
     }
 
     private companion object {

@@ -19,6 +19,8 @@ import io.github.danieljlima.band4navi.core.BandFormatter
 import io.github.danieljlima.band4navi.core.Direction
 import io.github.danieljlima.band4navi.core.NavHint
 import io.github.danieljlima.band4navi.core.Profile
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 class MainActivity : Activity() {
 
@@ -37,6 +39,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         settings = Settings(this)
+        EventLog.init(this)
         notifier = BandNotifier(this)
         text(R.id.version).text = getString(R.string.version, packageManager.getPackageInfo(packageName, 0).versionName)
 
@@ -63,7 +66,44 @@ class MainActivity : Activity() {
                 PROFILE_BUTTONS.entries.firstOrNull { it.value == id }?.let { settings.profile = it.key }
             }
         }
+        switch(R.id.switch_logging).apply {
+            isChecked = settings.logging
+            setOnCheckedChangeListener { _, checked ->
+                if (!checked) EventLog.log("PROTOKOLL", "ausgeschaltet")
+                settings.logging = checked
+                if (checked) EventLog.log("PROTOKOLL", "eingeschaltet")
+            }
+        }
+        button(R.id.button_log_save).setOnClickListener { saveLog() }
+        button(R.id.button_log_clear).setOnClickListener {
+            EventLog.clear()
+            toast(R.string.log_cleared)
+            updateStatus()
+        }
         handleShortcut(intent)
+    }
+
+    /** Laesst Android fragen, wohin das Protokoll soll, etwa in Downloads. Braucht kein Recht. */
+    private fun saveLog() {
+        val name = "band4-navi-protokoll-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")) + ".txt"
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TITLE, name)
+        startActivityForResult(intent, SAVE_LOG)
+    }
+
+    @Deprecated("Activity ohne AndroidX")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (requestCode != SAVE_LOG || resultCode != RESULT_OK || uri == null) return
+        try {
+            contentResolver.openOutputStream(uri)?.use { EventLog.writeTo(it, EventLog.header(this, settings)) }
+            toast(R.string.log_saved)
+        } catch (e: Exception) {
+            Toast.makeText(this, getString(R.string.log_save_failed, e.message), Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -116,6 +156,7 @@ class MainActivity : Activity() {
             toast(R.string.notifications_blocked)
             return
         }
+        EventLog.log("TEST", "Testmeldung")
         val alert = Alert.Turn(NavHint(Direction.LEFT, 200, "Müllerstraße"))
         notifier.send(BandFormatter.format(alert, settings.replaceUmlauts))
     }
@@ -173,6 +214,7 @@ class MainActivity : Activity() {
         val none = getString(R.string.nothing_yet)
         text(R.id.last_received).text = NavStatus.lastReceived ?: none
         text(R.id.last_sent).text = NavStatus.sentHistory() ?: none
+        text(R.id.log_size).text = getString(R.string.log_size, EventLog.sizeKb())
     }
 
     /** Grosse farbige Anzeige ganz oben, damit man den Start nicht vergisst. */
@@ -208,6 +250,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val TEST_DELAY_MS = 8000L
+        const val SAVE_LOG = 3
         const val ACTION_START_NAVIGATION = "io.github.danieljlima.band4navi.START_NAVIGATION"
         val PROFILE_BUTTONS = mapOf(
             Profile.WALK to R.id.profile_walk,

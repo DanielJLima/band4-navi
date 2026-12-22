@@ -177,6 +177,32 @@
             android:layout_height="wrap_content"
             android:text="@string/section_log" />
 
+        <Switch
+            android:id="@+id/switch_logging"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/logging" />
+
+        <TextView
+            android:id="@+id/log_size"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <Button
+            android:id="@+id/button_log_save"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/log_save" />
+
+        <Button
+            android:id="@+id/button_log_clear"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:text="@string/log_clear" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

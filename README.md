@@ -69,7 +69,20 @@ Zwischen zwei Meldungen liegen mindestens 5 Sekunden, damit das Band jede anzeig
 
 Das Band zeigt beim Armheben immer das Zifferblatt. Die letzten Hinweise stehen dort in der Nachrichtenliste.
 
-Kommt nichts auf dem Band an, zeigt der Abschnitt **Zur Fehlersuche**, was die App zuletzt gelesen und wann sie was gesendet hat. Jede Zeile ist eine Nachricht ans Band.
+Kommt nichts auf dem Band an, zeigt der Abschnitt **Zur Fehlersuche**, was die App zuletzt gelesen und wann sie was gesendet hat.
+
+### Protokoll
+
+Die App schreibt ein Protokoll mit allem, was CoMaps liefert, jeder Entscheidung und jeder Meldung ans Band. Es liegt nur im privaten Speicher der App, höchstens etwa 2 MB, ältere Einträge fallen weg. Über **Protokoll speichern …** legst du es als Textdatei ab, zum Beispiel in Downloads, und kannst es weitergeben. Es enthält Straßennamen und Uhrzeiten, also ungefähr, wo du unterwegs warst. Abschalten und Löschen geht im selben Abschnitt.
+
+| Kürzel | Bedeutung |
+|---|---|
+| `COMAPS` | Rohdaten von CoMaps, mit Herkunft: `Meldung` von CoMaps, `Nachfrage` der App |
+| `NOTIZ` | Entscheidung, etwa Ruhepause nach dem Abbiegen oder Ankunft |
+| `MELDUNG` | Hinweis, den die App schicken will |
+| `WARTE` | Meldung verworfen oder ersetzt, weil sie überholt war |
+| `SENDE` | Meldung, die tatsächlich ans Band ging |
+| `DIENST`, `PHASE` | Start, Ende, bereit oder navigiert |
 
 Schau beim Fahren nicht auf das Band, wenn es die Verkehrslage nicht zulässt.
 
@@ -128,6 +141,7 @@ Ob der eigene Schlüssel benutzt wurde, steht in der Zusammenfassung jedes Baus 
 | `core/CoMapsMapper.kt` | übersetzt die Werte in einen Hinweis |
 | `core/NavTracker.kt` | entscheidet, wann das Band vibriert |
 | `core/AlertQueue.kt` | sorgt für Abstand zwischen den Meldungen |
+| `EventLog.kt` | Protokoll für die Fehlersuche |
 | `core/Simulation.kt` | erfundene Strecke für die Testfahrt |
 | `core/BandFormatter.kt` | kürzt den Text für das Display |
 | `BandNotifier.kt` | sendet die Benachrichtigung |

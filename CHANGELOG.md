@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.2.0
+
+- Ziel wird zuverlässig erkannt. CoMaps beendet die Navigation am Ziel, ohne Bescheid zu sagen. Die App fragt jetzt selbst nach, wenn 4 Sekunden lang nichts kommt.
+- Kein „FALSCHER WEG“ mehr kurz vor dem Ziel. Am Ziel wird die alte Route ignoriert, bis eine neue beginnt.
+- Ruhepause nach dem Abbiegen: Zu Fuß kommt der nächste Hinweis frühestens nach 15 m, mit dem Rad nach 40 m.
+- Abbiegehinweise gehen der Reihe nach raus und werden nicht mehr von späteren Meldungen verdrängt.
+- Protokoll für die Fehlersuche, das man als Textdatei speichern kann. Es bleibt auf dem Handy.
+
 ## 1.1.0
 
 - Große farbige Anzeige ganz oben: AUS, BEREIT, NAVIGIERT oder TESTFAHRT.

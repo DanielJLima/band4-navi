@@ -67,6 +67,13 @@
 
     <string name="section_log">Zur Fehlersuche</string>
     <string name="last_received">Zuletzt gelesen</string>
+    <string name="logging">Protokoll aufzeichnen. Es bleibt auf dem Handy und enthält Straßennamen und Uhrzeiten.</string>
+    <string name="log_size">Protokoll: %1$d KB</string>
+    <string name="log_save">Protokoll speichern …</string>
+    <string name="log_clear">Protokoll löschen</string>
+    <string name="log_saved">Protokoll gespeichert</string>
+    <string name="log_cleared">Protokoll gelöscht</string>
+    <string name="log_save_failed">Speichern fehlgeschlagen: %1$s</string>
     <string name="last_sent">Gesendet, neueste zuerst</string>
     <string name="nothing_yet">noch nichts</string>
 </resources>

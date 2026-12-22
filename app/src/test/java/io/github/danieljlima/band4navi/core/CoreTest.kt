@@ -144,7 +144,8 @@ class NavTrackerTest {
     @Test fun secondTurnWithoutStreetNameAlertsAgain() {
         walk(30, 2, "TURN_LEFT", "", after = 400)
         walk(50, 2, "TURN_LEFT", "", after = 300)
-        assertEquals(listOf("LINKS 20m", "ABBIEGEN 50m", "LINKS 20m"), titles)
+        // Das zweite "links" kommt so kurz nach dem ersten, dass es nur den genauen Hinweis gibt.
+        assertEquals(listOf("LINKS 20m", "LINKS 20m"), titles)
     }
 
     @Test fun gpsJitterDoesNotRepeat() {
@@ -152,6 +153,42 @@ class NavTrackerTest {
             send(raw(walk = if (turn < 20) "TURN_LEFT" else "NO_TURN", turn = turn, street = "A"))
         }
         assertEquals(listOf("ABBIEGEN 80m", "LINKS 20m"), titles)
+    }
+
+    @Test fun pauseAfterTurningOnBike() {
+        for (turn in 300 downTo 0 step 5) send(raw(car = "TURN_LEFT", turn = turn, target = turn + 900, street = "A"), Profile.BIKE)
+        // Das naechste Manoever liegt nur 120 m hinter der Kurve.
+        for (turn in 120 downTo 0 step 5) send(raw(car = "TURN_RIGHT", turn = turn, target = turn + 780, street = "B"), Profile.BIKE)
+        assertEquals(listOf("LINKS 200m", "LINKS 50m", "RECHTS 80m", "RECHTS 50m"), titles)
+    }
+
+    @Test fun veryCloseTurnStillGetsTheExactHint() {
+        walk(30, 0, "TURN_LEFT", "A", after = 400)
+        walk(10, 0, "TURN_RIGHT", "B", after = 390)
+        assertEquals(listOf("LINKS 20m", "RECHTS jetzt"), titles)
+    }
+
+    @Test fun arrivalWithoutNotificationFromCoMaps() {
+        walk(150, 20, "REACHED_YOUR_DESTINATION", "", after = 0)
+        // CoMaps beendet die Navigation still, die Nachfrage findet keine Route mehr.
+        send(NavState.Idle)
+        assertEquals(listOf("ZIEL 80m", "ZIEL ERREICHT"), titles)
+    }
+
+    @Test fun leavingTheRouteAtTheDestinationIsArrival() {
+        walk(150, 30, "REACHED_YOUR_DESTINATION", "", after = 0)
+        repeat(3) { send(raw("RouteNeedsRebuild")) }
+        send(raw(walk = "NO_TURN", turn = 40, target = 40, revision = 2))
+        send(raw(walk = "NO_TURN", turn = 25, target = 25, revision = 2))
+        send(NavState.Idle)
+        assertEquals(listOf("ZIEL 80m", "ZIEL ERREICHT"), titles)
+    }
+
+    @Test fun newRouteAfterArrivalWorks() {
+        walk(60, 20, "REACHED_YOUR_DESTINATION", "", after = 0)
+        send(NavState.Idle)
+        walk(200, 0, "TURN_LEFT", "A", after = 900, revision = 3)
+        assertEquals(listOf("ZIEL 60m", "ZIEL ERREICHT", "ABBIEGEN 80m", "LINKS 20m"), titles)
     }
 
     @Test fun bikeKnowsDirectionEarly() {
@@ -215,7 +252,7 @@ class AlertQueueTest {
     private val newRoute = Alert.NewRoute(NavHint(Direction.RIGHT, 80))
 
     @Test fun firstAlertGoesOutAtOnce() {
-        assertEquals(1000, queue.offer(turn, 1000))
+        assertEquals(1000L, queue.offer(turn, 1000))
         assertEquals(turn, queue.poll(1000))
         assertNull(queue.poll(1000))
     }
@@ -223,7 +260,7 @@ class AlertQueueTest {
     @Test fun keepsDistance() {
         queue.offer(turn, 0)
         queue.poll(0)
-        assertEquals(5000, queue.offer(newRoute, 1000))
+        assertEquals(5000L, queue.offer(newRoute, 1000))
         assertNull(queue.poll(4999))
         assertEquals(newRoute, queue.poll(5000))
     }
@@ -239,7 +276,25 @@ class AlertQueueTest {
     @Test fun slowReroutingSendsBoth() {
         queue.offer(Alert.OffRoute(true), 0)
         assertEquals(Alert.OffRoute(true), queue.poll(5000))
-        assertEquals(10_000, queue.offer(newRoute, 8000))
+        assertEquals(10_000L, queue.offer(newRoute, 8000))
+    }
+
+    @Test fun quickTurnsAreAllDelivered() {
+        val second = Alert.Turn(NavHint(Direction.RIGHT, 20, "B"))
+        queue.offer(turn, 0)
+        queue.offer(second, 1000)
+        assertEquals(turn, queue.poll(1000))
+        assertNull(queue.poll(4000))
+        assertEquals(second, queue.poll(6000))
+    }
+
+    @Test fun arrivalReplacesWhatIsWaiting() {
+        queue.offer(turn, 0)
+        queue.poll(0)
+        queue.offer(Alert.OffRoute(true), 1000)
+        queue.offer(Alert.Arrived, 2000)
+        assertEquals(Alert.Arrived, queue.poll(5000))
+        assertNull(queue.nextDue())
     }
 
     @Test fun progressNeverReplacesATurn() {
